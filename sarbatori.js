@@ -1,4 +1,4 @@
-/* Efect de sărbători: zăpadă + ghirlandă de beculețe sub meniu.
+/* Efect de sărbători: zăpadă, ghirlandă de beculețe sub meniu și căciulă pe logo.
    Activ automat între 1 decembrie și 7 ianuarie (după ceasul vizitatorului).
    Test: ?iarna=1 îl pornește oricând, ?iarna=0 îl oprește.
    Vizitatorul poate opri zăpada din butonul ❄ (se ține minte în browser).
@@ -29,7 +29,7 @@
       'background:rgba(255,255,255,.92);color:#008587;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);display:flex;align-items:center;justify-content:center;padding:0}' +
     '.xmas-toggle.off{opacity:.55}' +
     '.xmas-toggle:focus-visible{outline:2px solid #008587;outline-offset:2px}' +
-    '@media print{.xmas-snow,.xmas-toggle,.xmas-lights{display:none!important}}' +
+    '@media print{.xmas-snow,.xmas-toggle,.xmas-lights,.xmas-hat{display:none!important}}' +
     (reduce ? '.xmas-lights i{animation:none}' : '');
   document.head.appendChild(css);
 
@@ -125,7 +125,26 @@
     document.body.appendChild(b);
   }
 
+  // ── Căciula de Moș Crăciun pe logo (pe colțul din dreapta al „C”-ului) ──
+  function hat() {
+    var a = document.querySelector('header.nav .logo') || document.querySelector('header .logo');
+    var img = a && a.querySelector('img');
+    if (!img || a.querySelector('.xmas-hat')) return;
+    if (getComputedStyle(a).position === 'static') a.style.position = 'relative';
+    var h = document.createElement('img');
+    h.className = 'xmas-hat'; h.src = '/sarbatori-caciula.svg'; h.alt = ''; h.setAttribute('aria-hidden', 'true');
+    function place() {
+      var lh = img.getBoundingClientRect().height || 44, k = lh / 44;
+      h.style.cssText = 'position:absolute;pointer-events:none;height:auto;z-index:2;width:' + (30 * k) + 'px;left:' +
+        (img.offsetLeft + 9 * k) + 'px;top:' + (img.offsetTop - 16 * k) + 'px;transform:rotate(12deg)';
+    }
+    a.appendChild(h); place();
+    if (!img.complete) img.addEventListener('load', place);
+    window.addEventListener('resize', place);
+  }
+
   function init() {
+    hat();
     lights();
     toggleBtn();
     if (store.get() !== 'off') start();

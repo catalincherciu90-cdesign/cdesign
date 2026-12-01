@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+  <defs>
+    <linearGradient id="r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e53935"/><stop offset="1" stop-color="#b71c1c"/></linearGradient>
+    <linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e8ea"/></linearGradient>
+  </defs>
+  <!-- corpul căciulii, cu vârful căzut spre dreapta -->
+  <path d="M14 74 C20 44 38 18 66 12 C86 8 102 18 108 34 C100 28 90 26 82 30 C88 44 92 60 96 74 Z" fill="url(#r)"/>
+  <path d="M66 12 C80 10 96 16 106 30" fill="none" stroke="#ffffff" stroke-opacity=".25" stroke-width="3" stroke-linecap="round"/>
+  <!-- ciucurele -->
+  <circle cx="108" cy="38" r="10" fill="url(#w)" stroke="#d5dadd" stroke-width="1"/>
+  <!-- borul de blană -->
+  <rect x="6" y="68" width="98" height="20" rx="10" fill="url(#w)" stroke="#d5dadd" stroke-width="1"/>
+</svg>
