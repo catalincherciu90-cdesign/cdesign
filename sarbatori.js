@@ -1,4 +1,5 @@
-/* Efect de sărbători: zăpadă, ghirlandă de beculețe sub meniu și căciulă pe logo.
+/* Efect de sărbători: zăpadă, ghirlandă de beculețe sub meniu, căciulă pe logo
+   și decorațiuni pe butoane (zăpadă pe margine + crenguță de ilex).
    Activ automat între 1 decembrie și 7 ianuarie (după ceasul vizitatorului).
    Test: ?iarna=1 îl pornește oricând, ?iarna=0 îl oprește.
    Vizitatorul poate opri zăpada din butonul ❄ (se ține minte în browser).
@@ -143,8 +144,42 @@
     window.addEventListener('resize', place);
   }
 
+  // ── Decorațiuni pe butoane: zăpadă pe margine + crenguță de vâsc (ilex) ──
+  var SNOW_SVG = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 16" preserveAspectRatio="none">' +
+    '<path d="M0 9 C6 2 14 2 20 6 C26 1 36 1 42 6 C48 3 56 2 62 7 C70 1 80 2 86 6 C92 2 102 1 108 6 C116 2 124 3 130 7 C136 2 146 1 152 6 C158 2 168 3 174 7 C180 2 192 2 200 8 L200 10 C194 12 190 11 186 13 C182 16 178 16 176 12 C168 13 160 11 152 12 C146 14 142 15 140 12 C130 13 120 11 110 12 C104 13 98 16 95 12 C86 13 76 11 66 12 C60 14 56 15 53 12 C44 13 34 11 24 12 C18 13 12 15 9 12 C6 12 2 12 0 11 Z" fill="#fff" stroke="#cfe3e8" stroke-width=".8"/></svg>');
+  var HOLLY_SVG = "data:image/svg+xml," + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 28">' +
+    '<path d="M19 15 C14 6 6 4 1 6 C4 8 3 10 6 11 C4 13 5 15 8 15 C7 17 9 19 12 18 C14 19 17 18 19 15 Z" fill="#2e7d32" stroke="#1b5e20" stroke-width=".8"/>' +
+    '<path d="M21 15 C26 6 34 4 39 6 C36 8 37 10 34 11 C36 13 35 15 32 15 C33 17 31 19 28 18 C26 19 23 18 21 15 Z" fill="#388e3c" stroke="#1b5e20" stroke-width=".8"/>' +
+    '<circle cx="17" cy="18" r="4" fill="#e53935"/><circle cx="23" cy="18" r="4" fill="#d32f2f"/><circle cx="20" cy="23" r="4" fill="#c62828"/>' +
+    '<circle cx="16" cy="17" r="1.2" fill="#fff" fill-opacity=".7"/><circle cx="22" cy="17" r="1.2" fill="#fff" fill-opacity=".7"/></svg>');
+  function buttons() {
+    var css2 = document.createElement('style');
+    css2.textContent =
+      '.xmas-btn-snow{position:absolute;left:14px;right:14px;top:-5px;height:10px;pointer-events:none;z-index:2;background:url("' + SNOW_SVG + '") center/100% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,60,70,.18))}' +
+      '.xmas-btn-holly{position:absolute;left:6px;top:-12px;width:30px;height:21px;pointer-events:none;z-index:3;background:url("' + HOLLY_SVG + '") center/contain no-repeat;transform:rotate(-12deg)}' +
+      '@media print{.xmas-btn-snow,.xmas-btn-holly{display:none!important}}';
+    document.head.appendChild(css2);
+    var list = document.querySelectorAll('.btn-primary,.btn-quote,.btn-ghost,.btn-outline,.btn-secondary');
+    for (var i = 0; i < list.length; i++) {
+      var b = list[i];
+      if (b.querySelector('.xmas-btn-snow') || b.closest('.mobile-menu')) continue;
+      var cs = getComputedStyle(b);
+      if (cs.position === 'static') b.style.position = 'relative';
+      if (cs.overflow === 'hidden') b.style.overflow = 'visible';
+      var s1 = document.createElement('span'); s1.className = 'xmas-btn-snow'; s1.setAttribute('aria-hidden', 'true');
+      b.appendChild(s1);
+      if (/\bbtn-(primary|quote)\b/.test(b.className)) {
+        var s2 = document.createElement('span'); s2.className = 'xmas-btn-holly'; s2.setAttribute('aria-hidden', 'true');
+        b.appendChild(s2);
+      }
+    }
+  }
+
   function init() {
     hat();
+    buttons();
     lights();
     toggleBtn();
     if (store.get() !== 'off') start();
