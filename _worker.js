@@ -210,6 +210,7 @@ const ham=document.getElementById('hamburger'),mob=document.getElementById('mobi
 ham.addEventListener('click',()=>{const o=mob.classList.toggle('open');ham.setAttribute('aria-expanded',o)});
 <\/script>
 <script src="/company-info.js" defer></script>
+<script src="/sarbatori.js" defer></script>
 </body>
 </html>`;
 }
@@ -1142,6 +1143,9 @@ h1,h2,h3{font-family:'Poppins',sans-serif;color:var(--ink);letter-spacing:-.02em
 .topbar .logo{font-family:'Poppins',sans-serif;font-weight:700;font-size:1.15rem;color:var(--ink)}
 .topbar .logo b{color:var(--blue)}
 .topbar nav{display:flex;align-items:center;gap:18px;font-weight:500;font-size:.92rem}
+.topbar .back,.topbar .btn{white-space:nowrap}
+@media(max-width:520px){.topbar .logo img{height:26px!important}.topbar nav{gap:10px;font-size:.84rem}.topbar .btn{padding:9px 14px;font-size:.84rem}}
+@media(max-width:360px){.topbar nav .back:first-child{display:none}}
 .btn{display:inline-block;font-family:'Poppins',sans-serif;font-weight:600;border-radius:999px;padding:11px 22px;transition:.2s;font-size:.92rem}
 .btn-p{background:var(--blue);color:#fff}.btn-p:hover{background:var(--blue-dk)}
 .btn-o{border:1.5px solid var(--line);color:var(--ink)}.btn-o:hover{border-color:var(--blue);color:var(--blue)}
@@ -1182,7 +1186,7 @@ h1,h2,h3{font-family:'Poppins',sans-serif;color:var(--ink);letter-spacing:-.02em
 @media(max-width:780px){.cs-row{grid-template-columns:1fr;gap:20px}.cs-row.rev .cs-row-img{order:0}.feat ul{grid-template-columns:1fr}.topbar nav .btn-o{display:none}}
 </style></head><body>
 <header class="topbar"><div class="wrap">
-  <a href="${T.homeUrl}" class="logo">C <b>Design</b></a>
+  <a href="${T.homeUrl}" class="logo" aria-label="C Design"><img src="/logo-c-design.webp" alt="C Design" width="152" height="44" style="height:34px;width:auto;display:block"></a>
   <nav><a href="${T.listUrl}" class="back">${T.back}</a><a href="${T.otherBase}${encodeURIComponent(id)}" class="back" hreflang="${EN ? 'ro' : 'en'}" lang="${EN ? 'ro' : 'en'}" aria-label="${EN ? 'Versiunea în română' : 'English version'}">${T.otherLang}</a><a href="${T.quoteUrl}" class="btn btn-p">${T.quote}</a></nav>
 </div></header>
 <section class="hero"><div class="wrap">
@@ -1206,6 +1210,7 @@ h1,h2,h3{font-family:'Poppins',sans-serif;color:var(--ink);letter-spacing:-.02em
 </section>
 <footer class="foot">© C Design · <a href="${T.homeUrl}" style="color:var(--blue)">c-design.ro</a>${cs.link ? ` · <a href="${esc(cs.link)}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(cs.link.replace(/^https?:\/\//, ''))}</a>` : ''}</footer>
 <script src="/company-info.js" defer></script>
+<script src="/sarbatori.js" defer></script>
 </body></html>`;
 }
 

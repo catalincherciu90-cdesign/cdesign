@@ -36,7 +36,8 @@
 
   // ── Ghirlanda de beculețe sub meniul de sus ──
   function lights() {
-    var nav = document.querySelector('header.nav') || document.querySelector('header');
+    var lg = document.querySelector('header .logo, nav .logo');
+    var nav = document.querySelector('header.nav') || (lg && lg.closest('header, nav')) || document.querySelector('header');
     if (!nav || nav.querySelector('.xmas-lights')) return;
     if (getComputedStyle(nav).position === 'static') nav.style.position = 'relative';
     var g = document.createElement('div');
@@ -128,7 +129,7 @@
 
   // ── Căciula de Moș Crăciun pe logo (pe colțul din dreapta al „C”-ului) ──
   function hat() {
-    var a = document.querySelector('header.nav .logo') || document.querySelector('header .logo');
+    var a = document.querySelector('header.nav .logo') || document.querySelector('header .logo, nav .logo');
     var img = a && a.querySelector('img');
     if (!img || a.querySelector('.xmas-hat')) return;
     if (getComputedStyle(a).position === 'static') a.style.position = 'relative';
@@ -159,9 +160,10 @@
     css2.textContent =
       '.xmas-btn-snow{position:absolute;left:14px;right:14px;top:-5px;height:10px;pointer-events:none;z-index:2;background:url("' + SNOW_SVG + '") center/100% 100% no-repeat;filter:drop-shadow(0 1px 1px rgba(0,60,70,.18))}' +
       '.xmas-btn-holly{position:absolute;left:6px;top:-12px;width:30px;height:21px;pointer-events:none;z-index:3;background:url("' + HOLLY_SVG + '") center/contain no-repeat;transform:rotate(-12deg)}' +
+      'header .xmas-btn-holly,nav .xmas-btn-holly{top:-7px;left:4px;width:24px;height:17px}' +
       '@media print{.xmas-btn-snow,.xmas-btn-holly{display:none!important}}';
     document.head.appendChild(css2);
-    var list = document.querySelectorAll('.btn-primary,.btn-quote,.btn-ghost,.btn-outline,.btn-secondary');
+    var list = document.querySelectorAll('.btn-primary,.btn-quote,.btn-ghost,.btn-outline,.btn-secondary,a.btn,.btn-p,.btn-o,.btn-nav');
     for (var i = 0; i < list.length; i++) {
       var b = list[i];
       if (b.querySelector('.xmas-btn-snow') || b.closest('.mobile-menu')) continue;
@@ -170,7 +172,7 @@
       if (cs.overflow === 'hidden') b.style.overflow = 'visible';
       var s1 = document.createElement('span'); s1.className = 'xmas-btn-snow'; s1.setAttribute('aria-hidden', 'true');
       b.appendChild(s1);
-      if (/\bbtn-(primary|quote)\b/.test(b.className)) {
+      if (/\bbtn-(primary|quote|p|nav)\b/.test(b.className) || b.className === 'btn') {
         var s2 = document.createElement('span'); s2.className = 'xmas-btn-holly'; s2.setAttribute('aria-hidden', 'true');
         b.appendChild(s2);
       }
