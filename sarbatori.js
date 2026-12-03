@@ -68,25 +68,46 @@
     flakes.length = want;
   }
   function flake(anyY) {
-    var r = 1.2 + Math.random() * 2.6;
-    return { x: Math.random() * W, y: anyY ? Math.random() * H : -10, r: r,
-             vy: 0.35 + r * 0.22 + Math.random() * 0.3, vx: -0.25 + Math.random() * 0.5,
-             a: Math.random() * Math.PI * 2, va: 0.004 + Math.random() * 0.012, o: 0.55 + Math.random() * 0.4 };
+    var crystal = Math.random() < 0.3;
+    var r = crystal ? 4 + Math.random() * 3.5 : 1.8 + Math.random() * 2.8;
+    return { x: Math.random() * W, y: anyY ? Math.random() * H : -12, r: r, c: crystal,
+             vy: 0.35 + (crystal ? 2.2 : r) * 0.22 + Math.random() * 0.3, vx: -0.25 + Math.random() * 0.5,
+             a: Math.random() * Math.PI * 2, va: 0.004 + Math.random() * 0.012,
+             rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.02, o: 0.7 + Math.random() * 0.3 };
+  }
+  // Fulgii au contur albastru-turcoaz, ca să se vadă și pe fundal alb, și miez alb pe fundal închis.
+  function crystal(f) {
+    ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot);
+    ctx.globalAlpha = f.o;
+    for (var pass = 0; pass < 2; pass++) {
+      ctx.strokeStyle = pass ? '#ffffff' : 'rgba(0,120,140,.75)';
+      ctx.lineWidth = pass ? 1.1 : 2.6; ctx.lineCap = 'round';
+      ctx.beginPath();
+      for (var k = 0; k < 6; k++) {
+        var ang = k * Math.PI / 3, cx = Math.cos(ang), sy = Math.sin(ang), R = f.r;
+        ctx.moveTo(0, 0); ctx.lineTo(cx * R, sy * R);
+        var bx = cx * R * 0.6, by = sy * R * 0.6, bl = R * 0.35;
+        ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(ang + 0.7) * bl, by + Math.sin(ang + 0.7) * bl);
+        ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(ang - 0.7) * bl, by + Math.sin(ang - 0.7) * bl);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   function draw() {
     ctx.clearRect(0, 0, W, H);
     for (var i = 0; i < flakes.length; i++) {
       var f = flakes[i];
-      f.a += f.va; f.y += f.vy; f.x += f.vx + Math.sin(f.a) * 0.35;
-      if (f.y > H + 6) { flakes[i] = flake(false); continue; }
-      if (f.x > W + 6) f.x = -6; else if (f.x < -6) f.x = W + 6;
-      // fulgi albi cu contur discret, ca să se vadă și pe fundal alb
+      f.a += f.va; f.y += f.vy; f.x += f.vx + Math.sin(f.a) * 0.35; f.rot += f.vr;
+      if (f.y > H + 12) { flakes[i] = flake(false); continue; }
+      if (f.x > W + 12) f.x = -12; else if (f.x < -12) f.x = W + 12;
+      if (f.c) { crystal(f); continue; }
+      ctx.globalAlpha = f.o;
       ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255,255,255,' + f.o + ')';
-      ctx.shadowColor = 'rgba(0,110,125,.45)'; ctx.shadowBlur = 3;
-      ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.fill();
+      ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(0,120,140,.6)'; ctx.stroke();
     }
-    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
     raf = requestAnimationFrame(draw);
   }
   function start() {
