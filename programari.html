@@ -1804,6 +1804,20 @@
   .note-item{cursor:pointer}
   .note-item .gib-title small{display:block;font-size:.72rem;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   #noteModalOverlay .modal{max-height:calc(100vh - 40px);overflow-y:auto}
+  #dictModalOverlay .modal{max-height:calc(100vh - 40px);overflow-y:auto}
+  .dict-hint{font-size:.84rem;color:var(--muted);line-height:1.55;margin:0 0 14px}
+  .dict-rec{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+  .dict-mic{width:64px;height:64px;border-radius:50%;border:2px solid var(--teal);background:rgba(0,168,168,.08);color:var(--text);font-size:1.7rem;cursor:pointer;flex-shrink:0}
+  .dict-mic.on{border-color:#ff5f57;background:rgba(255,95,87,.12);animation:jvs-mic-pulse 1s ease-in-out infinite}
+  .dict-status{font-size:.85rem;color:var(--soft);line-height:1.45}
+  #dictText{width:100%;resize:vertical;line-height:1.5;font-family:inherit;margin:0}
+  .dict-item{display:grid;grid-template-columns:auto 118px minmax(0,1fr);gap:8px;align-items:center;padding:10px;border:1px solid var(--border-soft,rgba(255,255,255,.1));border-radius:10px;margin-top:10px;background:var(--bg3)}
+  .dict-item.off{opacity:.45}
+  .dict-item input[type=checkbox]{width:18px;height:18px;accent-color:var(--teal)}
+  .dict-item .f-input{margin:0;min-width:0;width:100%}
+  .dict-sub{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px}
+  .dict-sub .f-input{width:auto;flex:1 1 130px}
+  @media(max-width:600px){.dict-item{grid-template-columns:auto minmax(0,1fr)}.dict-item .dict-type{grid-column:2}.dict-item .dict-title{grid-column:1/-1}.dict-sub{grid-column:1/-1}}
   #noteModalOverlay .cl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
   #noteModalOverlay .cl-field{margin-bottom:14px;min-width:0}
   #noteModalOverlay .cl-field .f-label{margin-bottom:6px}
@@ -2305,6 +2319,7 @@
     <div class="main">
       <div id="gib-leads-alert" style="display:none;"></div>
       <div class="gib-quick" id="gib-quick" aria-label="Acces rapid">
+        <button type="button" class="gq-tile" onclick="dictOpen()"><span class="gq-ico" aria-hidden="true">&#x1F3A4;</span><span class="gq-lab">Dicteaz&#x103;</span></button>
         <button type="button" class="gq-tile" onclick="agendaOpen('todos')"><span class="gq-ico" aria-hidden="true">&#x2705;</span><span class="gq-lab">Task-uri</span><span class="gq-badge gq-count" data-count="todos"></span></button>
         <button type="button" class="gq-tile" onclick="agendaOpen('meetings')"><span class="gq-ico" aria-hidden="true">&#x1F550;</span><span class="gq-lab">&Icirc;nt&acirc;lniri</span><span class="gq-badge gq-count" data-count="meetings"></span></button>
         <button type="button" class="gq-tile" onclick="agendaOpen('notes')"><span class="gq-ico" aria-hidden="true">&#x1F4DD;</span><span class="gq-lab">Noti&#x21B;e</span></button>
@@ -2343,7 +2358,7 @@
             </div>
             <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;justify-content:center;">
               <button id="jvs-speak-btn" class="jvs-speak-btn" type="button" onclick="jvsSpeak()">🔊 Raport vocal</button>
-              <button id="jvs-mic-btn" class="jvs-speak-btn" type="button" onclick="jvsVoiceCmd()" title="Comenzi vocale: 'ce am azi' sau 'adaugă task ...'">🎤 Vorbește</button>
+              <button id="jvs-mic-btn" class="jvs-speak-btn" type="button" onclick="jvsVoiceCmd()" title="Spune ce ai de făcut: Gibilan face task-uri, întâlniri și deadline-uri. Sau întreabă: ce am azi">🎤 Vorbește</button>
             </div>
           </div>
 
@@ -2441,7 +2456,8 @@
         <div class="gib-section" data-sec="todos">
           <div class="agenda-sec-head">
             <div class="gib-section-title">&#x2705; TASK-URI</div>
-            <button type="button" class="gib-add-btn agenda-add" onclick="toggleGibForm('form-todo')">+ Task</button>
+            <span style="display:flex;gap:6px;"><button type="button" class="gib-add-btn agenda-add" onclick="dictOpen()" title="Dicteaz&#x103; mai multe task-uri deodat&#x103;">&#x1F3A4; Dicteaz&#x103;</button>
+            <button type="button" class="gib-add-btn agenda-add" onclick="toggleGibForm('form-todo')">+ Task</button></span>
           </div>
           <div class="gib-form" id="form-todo">
             <input class="gib-input" type="text" id="gib-t-title" placeholder="Task *">
@@ -4247,6 +4263,29 @@
       <button type="button" class="btn-edit" onclick="notesToTodos()" title="Fiecare r&acirc;nd din pa&#x219;ii urm&#259;tori devine un task &icirc;n Agend&#259;">&#x2795; Task-uri din pa&#x219;ii urm&#259;tori</button>
       <button type="button" class="btn-edit" onclick="copyNote()">&#x1F4CB; Copiaz&#259;</button>
       <button type="button" class="btn-edit" id="noteDelBtn" onclick="deleteNote()" style="margin-left:auto;color:#f87171;">&#x1F5D1; &#x15E;terge</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="dictModalOverlay">
+  <div class="modal" style="max-width:760px;">
+    <div class="cl-head">
+      <h3>&#x1F3A4; Dicteaz&#x103;-i lui Gibilan</h3>
+      <button type="button" class="cl-close" onclick="dictClose()" aria-label="&Icirc;nchide">&times;</button>
+    </div>
+    <div class="dict-hint">Spune liber ce ai de f&#x103;cut, de exemplu: <em>&bdquo;M&acirc;ine s&#x103; sun la Bogdan pentru &#x218;indeli&#x21B;a, vineri la 10 &icirc;nt&acirc;lnire cu Ana, iar p&acirc;n&#x103; pe 20 trebuie predat site-ul pentru APG.&rdquo;</em> Gibilan face din asta task-uri, &icirc;nt&acirc;lniri &#x219;i deadline-uri; tu verifici &#x219;i ap&#x103;s&#x103; Adaug&#x103;.</div>
+    <div class="dict-rec">
+      <button type="button" class="dict-mic" id="dictMic" onclick="dictToggle()" aria-label="Porne&#x219;te dictarea">&#x1F3A4;</button>
+      <div class="dict-status" id="dictStatus">Apas&#x103; pe microfon &#x219;i vorbe&#x219;te. Apas&#x103; din nou c&acirc;nd ai terminat.</div>
+    </div>
+    <textarea class="f-input" id="dictText" rows="4" maxlength="4000" placeholder="Aici apare ce spui (po&#x21B;i &#x219;i scrie sau corecta)&hellip;"></textarea>
+    <div class="note-btns" style="margin-top:10px;">
+      <button type="button" class="btn-add" id="dictParseBtn" onclick="dictParse()">&#x2728; Transform&#x103; &icirc;n agend&#x103;</button>
+      <button type="button" class="btn-edit" onclick="dictReset()">Ia-o de la cap&#x103;t</button>
+    </div>
+    <div id="dictList"></div>
+    <div class="note-btns" id="dictSaveRow" style="display:none;margin-top:12px;">
+      <button type="button" class="btn-add" id="dictSaveBtn" onclick="dictSave()">Adaug&#x103; &icirc;n agend&#x103;</button>
     </div>
   </div>
 </div>
@@ -6903,19 +6942,119 @@
       jvsSay(txt, 'ro');
     };
     if (!said) { speak('Nu am auzit nimic.'); return; }
-    const add = said.match(/(?:adaug[ăa]?|noteaz[ăa]?|creeaz[ăa]?)(?:\s+un)?\s+task\s+(.+)/) || said.match(/task\s+nou\s+(.+)/);
-    if (add && add[1]) {
-      const titlu = add[1].trim();
-      const inp = document.getElementById('gib-t-title');
-      if (inp) inp.value = titlu.charAt(0).toUpperCase() + titlu.slice(1);
-      agendaOpen('todos', 'form-todo');
-      speak('Am pregătit task-ul: ' + titlu + '. Apasă Salvează ca să-l adaugi.');
-      return;
-    }
-    if (/ce am|raport|agend|azi|cheltuiel|deadline|întâlnir|intalnir/.test(said)) { jvsSpeak('Sigur'); return; }
-    speak('Nu am înțeles. Spune "ce am azi" sau "adaugă task" urmat de ce ai de făcut.');
+    if (/^(ce am|raport|agenda)|ce am azi|ce am de f[ăa]cut azi/.test(said)) { jvsSpeak('Sigur'); return; }
+    // orice altceva e dictare: Gibilan îl transformă în task-uri / întâlniri / deadline-uri
+    dictOpen(said);
+    speak('Am notat. Verifică lista și apasă Adaugă.');
   }
 
+
+  // ── DICTARE: vorbești, Gibilan face task-uri / întâlniri / deadline-uri ──
+  let dictRec = null, dictOn = false, dictFinal = '', dictItems = [];
+  function dictOpen(text) {
+    document.getElementById('dictModalOverlay').classList.add('open');
+    if (typeof text === 'string' && text.trim()) {
+      dictReset(); document.getElementById('dictText').value = text.trim(); dictParse();
+    } else if (!dictItems.length && !document.getElementById('dictText').value.trim()) {
+      dictReset(); setTimeout(dictToggle, 150);
+    }
+  }
+  function dictClose() { dictStop(); document.getElementById('dictModalOverlay').classList.remove('open'); }
+  function dictReset() {
+    dictStop(); dictFinal = ''; dictItems = [];
+    document.getElementById('dictText').value = '';
+    document.getElementById('dictList').innerHTML = '';
+    document.getElementById('dictSaveRow').style.display = 'none';
+    dictSetStatus('Apasă pe microfon și vorbește. Apasă din nou când ai terminat.');
+  }
+  function dictSetStatus(t) { const el = document.getElementById('dictStatus'); if (el) el.textContent = t; }
+  function dictToggle() { if (dictOn) { dictStop(); if (document.getElementById('dictText').value.trim()) dictParse(); } else dictStart(); }
+  function dictStart() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { dictSetStatus('Telefonul sau browserul nu permite dictarea aici. Folosește microfonul de pe tastatură (Gboard) direct în căsuța de mai jos.'); document.getElementById('dictText').focus(); return; }
+    dictFinal = document.getElementById('dictText').value.trim();
+    dictRec = new SR(); dictRec.lang = 'ro-RO'; dictRec.continuous = true; dictRec.interimResults = true;
+    dictRec.onresult = (e) => {
+      let interim = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const t = e.results[i][0].transcript;
+        if (e.results[i].isFinal) dictFinal = (dictFinal + ' ' + t).trim(); else interim += t;
+      }
+      document.getElementById('dictText').value = (dictFinal + ' ' + interim).trim();
+    };
+    dictRec.onerror = (e) => { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { dictOn = false; dictUi(); dictSetStatus('Permite accesul la microfon pentru c-design.ro și încearcă din nou.'); } };
+    dictRec.onend = () => { if (dictOn) { try { dictRec.start(); } catch (e) { dictOn = false; dictUi(); } } };   // pe telefon se oprește la pauze: reluăm
+    try { dictRec.start(); dictOn = true; } catch (e) { dictOn = false; }
+    dictUi();
+  }
+  function dictStop() { dictOn = false; if (dictRec) { try { dictRec.stop(); } catch (e) {} dictRec = null; } dictUi(); }
+  function dictUi() {
+    const m = document.getElementById('dictMic'); if (!m) return;
+    m.classList.toggle('on', dictOn);
+    m.setAttribute('aria-label', dictOn ? 'Oprește dictarea' : 'Pornește dictarea');
+    if (dictOn) dictSetStatus('Te ascult… Spune tot ce ai de făcut, apoi apasă din nou pe microfon.');
+  }
+  async function dictParse() {
+    dictStop();
+    const text = document.getElementById('dictText').value.trim();
+    if (!text) { dictSetStatus('Spune sau scrie mai întâi ce ai de făcut.'); return; }
+    const btn = document.getElementById('dictParseBtn'); btn.disabled = true;
+    dictSetStatus('Gibilan se gândește…');
+    try {
+      const r = await fetch('/api/gibilan/dictate?token=' + encodeURIComponent(adminToken), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { dictSetStatus(d.error || 'Nu am putut înțelege textul. Încearcă din nou.'); return; }
+      dictItems = (d.items || []).map(x => ({ ...x, on: true }));
+      dictRender();
+      dictSetStatus(dictItems.length ? 'Verifică ce am înțeles, corectează dacă e nevoie și apasă „Adaugă în agendă”.' + (d.ai === false ? ' (Asistentul AI nu a răspuns, așa că am făcut câte un task din fiecare propoziție.)' : '') : 'Nu am găsit nimic de adăugat. Încearcă să spui mai clar ce ai de făcut.');
+    } catch (e) { dictSetStatus('Eroare de conexiune. Încearcă din nou.'); }
+    finally { btn.disabled = false; }
+  }
+  function dictRender() {
+    const opts = (sel) => '<option value="">— fără client —</option>' + (clientsData || []).map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+    document.getElementById('dictList').innerHTML = dictItems.map((it, i) => `
+      <div class="dict-item${it.on ? '' : ' off'}">
+        <input type="checkbox" ${it.on ? 'checked' : ''} onchange="dictItems[${i}].on=this.checked;this.parentNode.classList.toggle('off',!this.checked);dictCount()" aria-label="Include">
+        <select class="f-input dict-type" onchange="dictItems[${i}].type=this.value;dictRender()">
+          <option value="todo"${it.type === 'todo' ? ' selected' : ''}>✅ Task</option>
+          <option value="meeting"${it.type === 'meeting' ? ' selected' : ''}>🕐 Întâlnire</option>
+          <option value="deadline"${it.type === 'deadline' ? ' selected' : ''}>⚠️ Deadline</option>
+        </select>
+        <input class="f-input dict-title" type="text" maxlength="200" value="${esc(it.title)}" oninput="dictItems[${i}].title=this.value">
+        <div class="dict-sub">
+          <input class="f-input" type="date" value="${esc(it.date || '')}" onchange="dictItems[${i}].date=this.value" style="color-scheme:dark;" aria-label="Data">
+          ${it.type === 'meeting' ? `<input class="f-input" type="time" value="${esc(it.time || '')}" onchange="dictItems[${i}].time=this.value" style="color-scheme:dark;" aria-label="Ora">` : ''}
+          ${it.type === 'todo' ? `<select class="f-input" onchange="dictItems[${i}].priority=this.value" aria-label="Prioritate"><option value="normal"${it.priority !== 'high' ? ' selected' : ''}>Prioritate normală</option><option value="high"${it.priority === 'high' ? ' selected' : ''}>Prioritate ridicată</option></select>` : ''}
+          <select class="f-input" onchange="dictItems[${i}].clientId=this.value" aria-label="Client">${opts(it.clientId)}</select>
+        </div>
+      </div>`).join('');
+    dictCount();
+  }
+  function dictCount() {
+    const n = dictItems.filter(x => x.on && String(x.title || '').trim()).length;
+    document.getElementById('dictSaveRow').style.display = dictItems.length ? '' : 'none';
+    const b = document.getElementById('dictSaveBtn');
+    b.textContent = n ? `Adaugă în agendă (${n})` : 'Nimic selectat'; b.disabled = !n;
+  }
+  async function dictSave() {
+    const list = dictItems.filter(x => x.on && String(x.title || '').trim());
+    for (const it of list) if (it.type !== 'todo' && !it.date) { alert('Pune o dată pentru „' + it.title + '”.'); return; }
+    const b = document.getElementById('dictSaveBtn'); b.disabled = true; b.textContent = 'Se adaugă…';
+    let ok = 0;
+    const q = '?token=' + encodeURIComponent(adminToken);
+    for (const it of list) {
+      let url = '/api/gibilan/todo', body = { title: it.title.trim(), dueDate: it.date || '', priority: it.priority || 'normal', clientId: it.clientId || '' };
+      if (it.type === 'meeting') { url = '/api/gibilan/meeting'; body = { title: it.title.trim(), date: it.date, time: it.time || '', notes: 'Adăugat prin dictare', clientId: it.clientId || '' }; }
+      if (it.type === 'deadline') { url = '/api/gibilan/deadline'; body = { title: it.title.trim(), date: it.date, project: '', notes: 'Adăugat prin dictare', clientId: it.clientId || '' }; }
+      try { const r = await fetch(url + q, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (r.ok) ok++; } catch (e) {}
+    }
+    await loadGibilan();
+    if (ok === list.length) {
+      showToast(ok === 1 ? 'Am adăugat 1 element în agendă' : `Am adăugat ${ok} elemente în agendă`);
+      try { jvsSay(ok === 1 ? 'Gata, am adăugat un element în agendă.' : `Gata, am adăugat ${ok} elemente în agendă.`, 'ro'); } catch (e) {}
+      dictReset(); dictClose();
+    } else { alert(`Am adăugat ${ok} din ${list.length}. Verifică agenda și încearcă din nou pentru restul.`); dictCount(); b.disabled = false; }
+  }
 
   async function loadGibilan() {
     if (!adminToken) return;

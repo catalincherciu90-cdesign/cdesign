@@ -3212,6 +3212,71 @@ Cerințe titluri:
       } catch { return json({ error: 'Eroare server' }, 500); }
     }
 
+    // ── GIBILAN: dictare → task-uri / întâlniri / deadline-uri (doar le propune; salvarea o face adminul) ──
+    if (path === '/api/gibilan/dictate' && request.method === 'POST') {
+      if (!isAdmin(url, env)) return json({ error: 'Acces neautorizat' }, 401);
+      try {
+        const body = await request.json().catch(() => ({}));
+        const text = String(body.text || '').replace(/[\u0000-\u001f]+/g, ' ').trim().slice(0, 4000);
+        if (!text) return json({ error: 'Nu am primit niciun text.' }, 400);
+        const tz = 'Europe/Bucharest';
+        const ymd = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+        const ZILE = ['duminică', 'luni', 'marți', 'miercuri', 'joi', 'vineri', 'sâmbătă'];
+        const todayStr = ymd(new Date());
+        const base = new Date(todayStr + 'T12:00:00Z');
+        const cal = [];
+        for (let i = 0; i < 21; i++) { const d = new Date(base.getTime() + i * 86400000); cal.push(`${d.toISOString().slice(0, 10)} = ${ZILE[d.getUTCDay()]}${i === 0 ? ' (azi)' : i === 1 ? ' (mâine)' : i === 2 ? ' (poimâine)' : ''}`); }
+        let clients = [];
+        try { clients = JSON.parse(await env.PROGRAMARI.get('__clients__') || '[]') || []; } catch {}
+        const clientNames = clients.map(c => c.name).filter(Boolean).slice(0, 150);
+        const sys = `Ești Gibilan, asistentul agenției web C Design. Utilizatorul îți dictează (în română, vorbit, uneori fără punctuație) lucruri de făcut. Le transformi în elemente de agendă.
+Tipuri:
+- "todo": ceva de făcut (sună, trimite, verifică, fă, termină). date = termenul, dacă e spus.
+- "meeting": întâlnire, call, discuție programată cu cineva, la o dată (și oră dacă e spusă).
+- "deadline": predare / lansare / termen-limită al unui proiect („până pe…”, „trebuie predat…”, „lansăm…”).
+Reguli:
+- Un element pentru fiecare lucru distinct. Nu inventa nimic ce nu s-a spus.
+- title: scurt, clar, cu majusculă, la imperativ pentru todo (ex. „Sună-l pe Bogdan pentru Șindelița”), corect gramatical, cu diacritice.
+- date: YYYY-MM-DD sau "" dacă nu s-a spus. Azi este ${todayStr}. Calendar pentru zilele următoare:
+${cal.join('\n')}
+  „săptămâna viitoare” fără zi = lunea următoare; „la început de lună X” = ziua 1–5, „la jumătatea lunii X” = 15; o lună trecută înseamnă anul viitor.
+- time: HH:MM (24h) sau "".
+- priority: "high" doar dacă s-a spus urgent / important / cât mai repede; altfel "normal".
+- client: numele EXACT din lista de clienți dacă e pomenit unul dintre ei, altfel "". Clienți: ${clientNames.join('; ') || '(niciunul)'}
+Răspunde DOAR cu JSON: {"items":[{"type":"todo|meeting|deadline","title":"","date":"","time":"","priority":"normal|high","client":""}]}`;
+        let items = null;
+        try {
+          const out = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+            messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 900, temperature: 0.1,
+          });
+          const raw = typeof out.response === 'string' ? out.response : JSON.stringify(out.response || '');
+          const m = raw.match(/\{[\s\S]*\}/);
+          if (m) items = JSON.parse(m[0]).items;
+        } catch {}
+        const okDate = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !isNaN(Date.parse(s)) ? String(s) : '';
+        const okTime = (s) => { const m = /^(\d{1,2})[:.](\d{2})$/.exec(String(s || '').trim()); return m && +m[1] < 24 && +m[2] < 60 ? m[1].padStart(2, '0') + ':' + m[2] : ''; };
+        const findClient = (n) => {
+          n = String(n || '').trim().toLowerCase(); if (!n) return null;
+          return clients.find(c => String(c.name || '').toLowerCase() === n) || clients.find(c => String(c.name || '').toLowerCase().includes(n) || n.includes(String(c.name || '').toLowerCase())) || null;
+        };
+        let ai = true;
+        if (!Array.isArray(items) || !items.length) {
+          ai = false;   // rezervă: câte un task pentru fiecare propoziție
+          items = text.split(/(?:[.;!?\n]+|\s+(?:și apoi|apoi|după aceea)\s+)/i).map(s => s.trim()).filter(s => s.length > 2).map(t => ({ type: 'todo', title: t }));
+        }
+        const clean = items.slice(0, 25).map(it => {
+          const type = ['todo', 'meeting', 'deadline'].includes(it.type) ? it.type : 'todo';
+          let title = String(it.title || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+          if (title) title = title.charAt(0).toUpperCase() + title.slice(1);
+          const c = findClient(it.client);
+          const o = { type, title, date: okDate(it.date), time: type === 'meeting' ? okTime(it.time) : '', priority: it.priority === 'high' ? 'high' : 'normal', clientId: c ? c.id : '', clientName: c ? c.name : '' };
+          if (type !== 'todo' && !o.date) o.date = todayStr;
+          return o;
+        }).filter(o => o.title);
+        return json({ items: clean, ai, today: todayStr });
+      } catch { return json({ error: 'Eroare server' }, 500); }
+    }
+
     if (path.match(/^\/api\/gibilan\/todo\/[^/]+\/done$/) && request.method === 'PATCH') {
       if (!isAdmin(url, env)) return json({ error: 'Acces neautorizat' }, 401);
       try {
