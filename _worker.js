@@ -3226,6 +3226,43 @@ Cerințe titluri:
         const base = new Date(todayStr + 'T12:00:00Z');
         const cal = [];
         for (let i = 0; i < 21; i++) { const d = new Date(base.getTime() + i * 86400000); cal.push(`${d.toISOString().slice(0, 10)} = ${ZILE[d.getUTCDay()]}${i === 0 ? ' (azi)' : i === 1 ? ' (mâine)' : i === 2 ? ' (poimâine)' : ''}`); }
+        // Tipul spus explicit („task: …”, „deadline: …”, „întâlnire: …”, „notiță: …”) e valabil
+        // pentru tot ce urmează, până la următorul tip spus.
+        const KW = [
+          ['todo', 'to[ -]?do(?:[ -]?list)?|task(?:-?uri(?:le)?)?|sarcin(?:ă|a|i|ile)|de f[ăa]cut'],
+          ['deadline', 'deadline(?:-?uri(?:le)?)?|termen(?:e)?[ -]limit[ăa]'],
+          ['meeting', '[îi]nt[âa]lnir(?:e|ea|i|ile)|meeting(?:-?uri)?|call(?:-?uri)?'],
+          ['note', 'noti[țţt](?:ă|a|e|ele)|not[ăa]'],
+        ];
+        // cuvinte clare (task, to do, deadline, notiță) = tip oriunde apar; cele care apar și în vorbirea
+        // obișnuită (întâlnire, call, sarcină…) = tip doar la început, după pauză, după un număr sau după „și/apoi/iar…”
+        const STRONG = 'to[ -]?do(?:[ -]?list)?|task(?:-?uri(?:le)?)?|deadline(?:-?uri(?:le)?)?|noti[țţt](?:ă|a|e|ele)';
+        const WEAK = 'sarcin(?:ă|a|i|ile)|de f[ăa]cut|termen(?:e)?[ -]limit[ăa]|[îi]nt[âa]lnir(?:e|ea|i|ile)|meeting(?:-?uri)?|call(?:-?uri)?|not[ăa]';
+        const LB = '(?<=^|[.,;:!?\\n]\\s*|\\d\\s+|(?:^|\\s)(?:și|si|iar|apoi|plus|aceea|adaug[ăa]|pune|noteaz[ăa]|alt[ăa]?|nou[ăa]?)\\s+)';
+        const kwRe = new RegExp('(?:(?<![\\p{L}\\d])(' + STRONG + ')|' + LB + '(' + WEAK + '))(?=\\s*[:,\\-–]|\\s|$)\\s*[:,\\-–]?\\s*', 'giu');
+        const typeOf = (word) => { for (const [t, re] of KW) if (new RegExp('^(?:' + re + ')$', 'iu').test(word)) return t; return null; };
+        // scoate cuvintele de legătură rămase la capete („adaugă un”, „și o”, „nou”…)
+        const FILL_END = /(?:^|\s)(?:și|si|iar|apoi|plus|adaug[ăa]|pune|noteaz[ăa]|un|o|niște|niste|alt|alt[ăa]|mai)$/iu;
+        const FILL_START = /^(?:nou|nou[ăa]|noi|și|si|iar|apoi)(?:\s+|$)/iu;
+        const trimFill = (s) => {
+          s = String(s).replace(/^[\s.,;:!?\-–]+|[\s.,;:!?\-–]+$/g, '');
+          for (let k = 0; k < 6; k++) { const n = s.replace(FILL_END, '').replace(FILL_START, '').replace(/^[\s.,;:!?\-–]+|[\s.,;:!?\-–]+$/g, ''); if (n === s) break; s = n; }
+          return s.trim();
+        };
+        const segs = [];
+        let last = 0, curType = null, mm;
+        while ((mm = kwRe.exec(text))) {
+          const before = trimFill(text.slice(last, mm.index));
+          if (before) segs.push({ type: curType, text: before });
+          curType = typeOf(mm[1] || mm[2]); last = mm.index + mm[0].length;
+          if (mm[0].length === 0) kwRe.lastIndex++;
+        }
+        const tail = trimFill(text.slice(last));
+        if (tail) segs.push({ type: curType, text: tail });
+        if (!segs.length) segs.push({ type: null, text });
+        const NUME = { todo: 'task', deadline: 'deadline', meeting: 'întâlnire', note: 'notiță' };
+        const userMsg = segs.map((s, i) => `Segment ${i + 1} [${s.type ? 'TIP IMPUS: ' + NUME[s.type] : 'tip liber'}]: ${s.text}`).join('\n');
+
         let clients = [];
         try { clients = JSON.parse(await env.PROGRAMARI.get('__clients__') || '[]') || []; } catch {}
         const clientNames = clients.map(c => c.name).filter(Boolean).slice(0, 150);
@@ -3234,6 +3271,9 @@ Tipuri:
 - "todo": ceva de făcut (sună, trimite, verifică, fă, termină). date = termenul, dacă e spus.
 - "meeting": întâlnire, call, discuție programată cu cineva, la o dată (și oră dacă e spusă).
 - "deadline": predare / lansare / termen-limită al unui proiect („până pe…”, „trebuie predat…”, „lansăm…”).
+- "note": o notiță / informație de ținut minte (ce vrea un client, o idee, o decizie). content = textul complet al notiței, corectat.
+Textul vine împărțit în segmente. Dacă un segment are TIP IMPUS, TOATE elementele din el au acel tip (un segment poate conține mai multe elemente, de ex. o listă de task-uri). La „tip liber” alegi tu tipul.
+Fiecare element are "seg" = numărul segmentului din care vine.
 Reguli:
 - Un element pentru fiecare lucru distinct. Nu inventa nimic ce nu s-a spus.
 - title: scurt, clar, cu majusculă, la imperativ pentru todo (ex. „Sună-l pe Bogdan pentru Șindelița”), corect gramatical, cu diacritice.
@@ -3243,11 +3283,11 @@ ${cal.join('\n')}
 - time: HH:MM (24h) sau "".
 - priority: "high" doar dacă s-a spus urgent / important / cât mai repede; altfel "normal".
 - client: numele EXACT din lista de clienți dacă e pomenit unul dintre ei, altfel "". Clienți: ${clientNames.join('; ') || '(niciunul)'}
-Răspunde DOAR cu JSON: {"items":[{"type":"todo|meeting|deadline","title":"","date":"","time":"","priority":"normal|high","client":""}]}`;
+Răspunde DOAR cu JSON: {"items":[{"seg":1,"type":"todo|meeting|deadline|note","title":"","date":"","time":"","priority":"normal|high","client":"","content":""}]}`;
         let items = null;
         try {
           const out = await env.AI.run('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
-            messages: [{ role: 'system', content: sys }, { role: 'user', content: text }], max_tokens: 900, temperature: 0.1,
+            messages: [{ role: 'system', content: sys }, { role: 'user', content: userMsg }], max_tokens: 1200, temperature: 0.1,
           });
           const raw = typeof out.response === 'string' ? out.response : JSON.stringify(out.response || '');
           const m = raw.match(/\{[\s\S]*\}/);
@@ -3262,14 +3302,22 @@ Răspunde DOAR cu JSON: {"items":[{"type":"todo|meeting|deadline","title":"","da
         let ai = true;
         if (!Array.isArray(items) || !items.length) {
           ai = false;   // rezervă: câte un task pentru fiecare propoziție
-          items = text.split(/(?:[.;!?\n]+|\s+(?:și apoi|apoi|după aceea)\s+)/i).map(s => s.trim()).filter(s => s.length > 2).map(t => ({ type: 'todo', title: t }));
+          items = [];
+          segs.forEach((s, i) => {
+            if (s.type === 'note') { items.push({ seg: i + 1, type: 'note', title: s.text.slice(0, 60), content: s.text }); return; }
+            s.text.split(/(?:[.;!?\n]+|,\s+|\s+(?:și apoi|apoi|după aceea)\s+)/i).map(x => x.trim()).filter(x => x.length > 2)
+              .forEach(t => items.push({ seg: i + 1, type: s.type || 'todo', title: t }));
+          });
         }
-        const clean = items.slice(0, 25).map(it => {
-          const type = ['todo', 'meeting', 'deadline'].includes(it.type) ? it.type : 'todo';
+        const clean = items.slice(0, 30).map(it => {
+          const sg = segs[(parseInt(it.seg) || 1) - 1] || (segs.length === 1 ? segs[0] : null);
+          const forced = sg && sg.type ? sg.type : null;
+          const type = forced || (['todo', 'meeting', 'deadline', 'note'].includes(it.type) ? it.type : 'todo');
           let title = String(it.title || '').replace(/\s+/g, ' ').trim().slice(0, 200);
           if (title) title = title.charAt(0).toUpperCase() + title.slice(1);
           const c = findClient(it.client);
-          const o = { type, title, date: okDate(it.date), time: type === 'meeting' ? okTime(it.time) : '', priority: it.priority === 'high' ? 'high' : 'normal', clientId: c ? c.id : '', clientName: c ? c.name : '' };
+          const o = { type, title, date: okDate(it.date), time: type === 'meeting' ? okTime(it.time) : '', priority: it.priority === 'high' ? 'high' : 'normal', clientId: c ? c.id : '', clientName: c ? c.name : '', explicit: !!forced };
+          if (type === 'note') o.content = String(it.content || (sg && sg.text) || title).trim().slice(0, 5000);
           // o dată trecută (ex. „la jumătatea lui februarie” spus în decembrie) înseamnă anul următor
           if (o.date && o.date < todayStr) {
             const past = (Date.parse(todayStr) - Date.parse(o.date)) / 86400000;
