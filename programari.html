@@ -1817,6 +1817,9 @@
   .dict-item .f-input{margin:0;min-width:0;width:100%}
   .dict-sub{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px}
   .dict-sub .f-input{width:auto;flex:1 1 130px}
+  .dict-tag{align-self:center;font-size:.7rem;color:var(--teal);border:1px solid var(--teal-border);border-radius:999px;padding:3px 9px;white-space:nowrap}
+  .dict-note{grid-column:2/-1;resize:vertical;font-family:inherit;line-height:1.45}
+  @media(max-width:600px){.dict-note{grid-column:1/-1}}
   @media(max-width:600px){.dict-item{grid-template-columns:auto minmax(0,1fr)}.dict-item .dict-type{grid-column:2}.dict-item .dict-title{grid-column:1/-1}.dict-sub{grid-column:1/-1}}
   #noteModalOverlay .cl-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
   #noteModalOverlay .cl-field{margin-bottom:14px;min-width:0}
@@ -4273,7 +4276,7 @@
       <h3>&#x1F3A4; Dicteaz&#x103;-i lui Gibilan</h3>
       <button type="button" class="cl-close" onclick="dictClose()" aria-label="&Icirc;nchide">&times;</button>
     </div>
-    <div class="dict-hint">Spune liber ce ai de f&#x103;cut, de exemplu: <em>&bdquo;M&acirc;ine s&#x103; sun la Bogdan pentru &#x218;indeli&#x21B;a, vineri la 10 &icirc;nt&acirc;lnire cu Ana, iar p&acirc;n&#x103; pe 20 trebuie predat site-ul pentru APG.&rdquo;</em> Gibilan face din asta task-uri, &icirc;nt&acirc;lniri &#x219;i deadline-uri; tu verifici &#x219;i ap&#x103;s&#x103; Adaug&#x103;.</div>
+    <div class="dict-hint">Spune liber ce ai de f&#x103;cut, de exemplu: <em>&bdquo;M&acirc;ine s&#x103; sun la Bogdan pentru &#x218;indeli&#x21B;a, vineri la 10 &icirc;nt&acirc;lnire cu Ana, iar p&acirc;n&#x103; pe 20 trebuie predat site-ul pentru APG.&rdquo;</em> Gibilan face din asta task-uri, &icirc;nt&acirc;lniri &#x219;i deadline-uri; tu verifici &#x219;i ap&#x103;s&#x103; Adaug&#x103;.<br>Po&#x21B;i spune &#x219;i tipul &icirc;nainte, iar Gibilan &icirc;l respect&#x103; p&acirc;n&#x103; spui altul: <b>&bdquo;Task:&rdquo;</b> (sau &bdquo;To do list:&rdquo;), <b>&bdquo;Deadline:&rdquo;</b>, <b>&bdquo;&Icirc;nt&acirc;lnire:&rdquo;</b>, <b>&bdquo;Noti&#x21B;&#x103;:&rdquo;</b>.</div>
     <div class="dict-rec">
       <button type="button" class="dict-mic" id="dictMic" onclick="dictToggle()" aria-label="Porne&#x219;te dictarea">&#x1F3A4;</button>
       <div class="dict-status" id="dictStatus">Apas&#x103; pe microfon &#x219;i vorbe&#x219;te. Apas&#x103; din nou c&acirc;nd ai terminat.</div>
@@ -7019,6 +7022,7 @@
           <option value="todo"${it.type === 'todo' ? ' selected' : ''}>✅ Task</option>
           <option value="meeting"${it.type === 'meeting' ? ' selected' : ''}>🕐 Întâlnire</option>
           <option value="deadline"${it.type === 'deadline' ? ' selected' : ''}>⚠️ Deadline</option>
+          <option value="note"${it.type === 'note' ? ' selected' : ''}>📝 Notiță</option>
         </select>
         <input class="f-input dict-title" type="text" maxlength="200" value="${esc(it.title)}" oninput="dictItems[${i}].title=this.value">
         <div class="dict-sub">
@@ -7026,7 +7030,9 @@
           ${it.type === 'meeting' ? `<input class="f-input" type="time" value="${esc(it.time || '')}" onchange="dictItems[${i}].time=this.value" style="color-scheme:dark;" aria-label="Ora">` : ''}
           ${it.type === 'todo' ? `<select class="f-input" onchange="dictItems[${i}].priority=this.value" aria-label="Prioritate"><option value="normal"${it.priority !== 'high' ? ' selected' : ''}>Prioritate normală</option><option value="high"${it.priority === 'high' ? ' selected' : ''}>Prioritate ridicată</option></select>` : ''}
           <select class="f-input" onchange="dictItems[${i}].clientId=this.value" aria-label="Client">${opts(it.clientId)}</select>
+          ${it.explicit ? '<span class="dict-tag" title="Ai spus tu tipul">tipul spus de tine</span>' : ''}
         </div>
+        ${it.type === 'note' ? `<textarea class="f-input dict-note" rows="2" maxlength="5000" oninput="dictItems[${i}].content=this.value" aria-label="Conținutul notiței">${esc(it.content || it.title)}</textarea>` : ''}
       </div>`).join('');
     dictCount();
   }
@@ -7038,7 +7044,7 @@
   }
   async function dictSave() {
     const list = dictItems.filter(x => x.on && String(x.title || '').trim());
-    for (const it of list) if (it.type !== 'todo' && !it.date) { alert('Pune o dată pentru „' + it.title + '”.'); return; }
+    for (const it of list) if ((it.type === 'meeting' || it.type === 'deadline') && !it.date) { alert('Pune o dată pentru „' + it.title + '”.'); return; }
     const b = document.getElementById('dictSaveBtn'); b.disabled = true; b.textContent = 'Se adaugă…';
     let ok = 0;
     const q = '?token=' + encodeURIComponent(adminToken);
@@ -7046,9 +7052,11 @@
       let url = '/api/gibilan/todo', body = { title: it.title.trim(), dueDate: it.date || '', priority: it.priority || 'normal', clientId: it.clientId || '' };
       if (it.type === 'meeting') { url = '/api/gibilan/meeting'; body = { title: it.title.trim(), date: it.date, time: it.time || '', notes: 'Adăugat prin dictare', clientId: it.clientId || '' }; }
       if (it.type === 'deadline') { url = '/api/gibilan/deadline'; body = { title: it.title.trim(), date: it.date, project: '', notes: 'Adăugat prin dictare', clientId: it.clientId || '' }; }
+      if (it.type === 'note') { url = '/api/meeting-notes'; body = { title: it.title.trim(), date: it.date || new Date().toISOString().slice(0, 10), clientId: it.clientId || '', content: String(it.content || it.title).trim(), participants: '', actions: '' }; }
       try { const r = await fetch(url + q, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); if (r.ok) ok++; } catch (e) {}
     }
     await loadGibilan();
+    if (list.some(x => x.type === 'note') && typeof fetchNotes === 'function') { try { await fetchNotes(); } catch (e) {} }
     if (ok === list.length) {
       showToast(ok === 1 ? 'Am adăugat 1 element în agendă' : `Am adăugat ${ok} elemente în agendă`);
       try { jvsSay(ok === 1 ? 'Gata, am adăugat un element în agendă.' : `Gata, am adăugat ${ok} elemente în agendă.`, 'ro'); } catch (e) {}
