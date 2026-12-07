@@ -3270,6 +3270,12 @@ Răspunde DOAR cu JSON: {"items":[{"type":"todo|meeting|deadline","title":"","da
           if (title) title = title.charAt(0).toUpperCase() + title.slice(1);
           const c = findClient(it.client);
           const o = { type, title, date: okDate(it.date), time: type === 'meeting' ? okTime(it.time) : '', priority: it.priority === 'high' ? 'high' : 'normal', clientId: c ? c.id : '', clientName: c ? c.name : '' };
+          // o dată trecută (ex. „la jumătatea lui februarie” spus în decembrie) înseamnă anul următor
+          if (o.date && o.date < todayStr) {
+            const past = (Date.parse(todayStr) - Date.parse(o.date)) / 86400000;
+            const y = okDate(String(+o.date.slice(0, 4) + 1) + o.date.slice(4));
+            o.date = (past > 60 && y && y >= todayStr) ? y : '';   // dată neclară: o alegi tu în listă
+          }
           if (type !== 'todo' && !o.date) o.date = todayStr;
           return o;
         }).filter(o => o.title);
