@@ -3239,7 +3239,12 @@ Cerințe titluri:
         const STRONG = 'to[ -]?do(?:[ -]?list)?|task(?:-?uri(?:le)?)?|deadline(?:-?uri(?:le)?)?|noti[țţt](?:ă|a|e|ele)';
         const WEAK = 'sarcin(?:ă|a|i|ile)|de f[ăa]cut|termen(?:e)?[ -]limit[ăa]|[îi]nt[âa]lnir(?:e|ea|i|ile)|meeting(?:-?uri)?|call(?:-?uri)?|not[ăa]';
         const LB = '(?<=^|[.,;:!?\\n]\\s*|\\d\\s+|(?:^|\\s)(?:și|si|iar|apoi|plus|aceea|adaug[ăa]|pune|noteaz[ăa]|alt[ăa]?|nou[ăa]?)\\s+)';
-        const kwRe = new RegExp('(?:(?<![\\p{L}\\d])(' + STRONG + ')|' + LB + '(' + WEAK + '))(?=\\s*[:,\\-–]|\\s|$)\\s*[:,\\-–]?\\s*', 'giu');
+        // Când folosești tipurile (ai spus „task”, „deadline”…), și „întâlnire / call / notă” devin tip oriunde,
+        // mai puțin în construcții obișnuite („am întâlnire”, „după întâlnire”, „o întâlnire”).
+        const labeled = new RegExp('(?<![\\p{L}\\d])(?:' + STRONG + ')(?![\\p{L}])', 'iu').test(text);
+        const NOT_LABEL = '(?<!(?:^|\\s)(?:am|ai|are|avem|aveți|au|o|un|la|după|dupa|de|cu|pentru|despre|din|această|aceasta|acea|prima|ultima|următoarea|urmatoarea|fost|altă|alta)\\s+)';
+        const WEAK_RE = labeled ? '(?<![\\p{L}\\d])' + NOT_LABEL : LB;
+        const kwRe = new RegExp('(?:(?<![\\p{L}\\d])(' + STRONG + ')|' + WEAK_RE + '(' + WEAK + '))(?=\\s*[:,\\-–]|\\s|$)\\s*[:,\\-–]?\\s*', 'giu');
         const typeOf = (word) => { for (const [t, re] of KW) if (new RegExp('^(?:' + re + ')$', 'iu').test(word)) return t; return null; };
         // scoate cuvintele de legătură rămase la capete („adaugă un”, „și o”, „nou”…)
         const FILL_END = /(?:^|\s)(?:și|si|iar|apoi|plus|adaug[ăa]|pune|noteaz[ăa]|un|o|niște|niste|alt|alt[ăa]|mai)$/iu;
