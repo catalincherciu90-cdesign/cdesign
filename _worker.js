@@ -1717,6 +1717,28 @@ function cleanClientFields(b) {
   return out;
 }
 
+// ── Anti-spam „Nu sunt robot”: jeton semnat (HMAC) cerut la bifare, verificat la trimiterea formularelor ──
+async function humanKey(env) {
+  const raw = new TextEncoder().encode('human-check-v1:' + (env.ADMIN_TOKEN || ADMIN_TOKEN));
+  return crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', raw), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+}
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+async function makeHumanToken(env) {
+  const body = Date.now() + '.' + crypto.getRandomValues(new Uint32Array(2)).join('');
+  const sig = await crypto.subtle.sign('HMAC', await humanKey(env), new TextEncoder().encode(body));
+  return body + '.' + b64u(sig);
+}
+async function isHuman(request, env) {
+  const tok = String(request.headers.get('X-Human-Token') || '');
+  const m = /^(\d{13})\.(\d+)\.([A-Za-z0-9_-]{20,})$/.exec(tok);
+  if (!m) return false;
+  const age = Date.now() - Number(m[1]);
+  if (age < 800 || age > 3 * 3600 * 1000) return false;   // prea repede (robot) sau prea vechi
+  const sig = await crypto.subtle.sign('HMAC', await humanKey(env), new TextEncoder().encode(m[1] + '.' + m[2]));
+  return b64u(sig) === m[3];
+}
+const HUMAN_REQUIRED = { error: 'Bifează „Nu sunt robot” și trimite din nou. / Please tick “I\'m not a robot” and send again.', human: false };
+
 function isAdmin(url, env) {
   return url.searchParams.get('token') === (env.ADMIN_TOKEN || ADMIN_TOKEN);
 }
@@ -2632,6 +2654,7 @@ export default {
     // ── CONTACT FORM ──────────────────────────────────────────
 
     if (path === '/api/contact' && request.method === 'POST') {
+      if (!(await isHuman(request, env))) return json(HUMAN_REQUIRED, 403, request);
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
       const allowed = await checkRateLimit(env, 'contact_' + ip, 5, 3600);
       if (!allowed) return json({ error: 'Prea multe cereri. Reîncearcă mai târziu.' }, 429, request);
@@ -2660,6 +2683,7 @@ export default {
     // ── BOOKINGS ──────────────────────────────────────────────
 
     if (path === '/api/booking' && request.method === 'POST') {
+      if (!(await isHuman(request, env))) return json(HUMAN_REQUIRED, 403, request);
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
       const allowed = await checkRateLimit(env, 'booking_' + ip, 5, 3600);
       if (!allowed) return json({ error: 'Prea multe cereri. Reîncearcă mai târziu.' }, 429, request);
@@ -4183,7 +4207,15 @@ Răspunde DOAR cu JSON: {"items":[{"seg":1,"type":"todo|meeting|deadline|note","
 
     // Lead-uri publice din formulare (concurs, promo, cere-ofertă, contact)
     // → salvate ca mesaje în admin (tab Mesaje) + notificare email.
-    if (path === '/api/messages' && request.method === 'POST') {
+    // Jeton anti-spam pentru bifa „Nu sunt robot”
+    if (path === '/api/human-token' && request.method === 'GET') {
+      const ipH = request.headers.get('CF-Connecting-IP') || 'unknown';
+      if (!(await checkRateLimit(env, 'human_' + ipH, 40, 3600))) return json({ error: 'Prea multe cereri.' }, 429, request);
+      return new Response(JSON.stringify({ token: await makeHumanToken(env) }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
+
+    if ((path === '/api/messages' || path === '/api/submit-form') && request.method === 'POST') {
+      if (!(await isHuman(request, env))) return json(HUMAN_REQUIRED, 403, request);
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
       const allowed = await checkRateLimit(env, 'msgpost_' + ip, 8, 3600);
       if (!allowed) return json({ error: 'Prea multe cereri. Reîncearcă mai târziu.' }, 429, request);
@@ -5341,6 +5373,7 @@ Răspunde DOAR cu JSON: {"items":[{"seg":1,"type":"todo|meeting|deadline|note","
 
     // ── REFERRAL LEDGER (cine a recomandat pe cine + discount acumulat) ──
     if (path === '/api/referrals' && request.method === 'POST') {
+      if (!(await isHuman(request, env))) return json(HUMAN_REQUIRED, 403, request);
       const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
       const allowed = await checkRateLimit(env, 'referral_' + ip, 6, 3600);
       if (!allowed) return json({ error: 'Prea multe cereri. Încearcă din nou mai târziu.' }, 429, request);

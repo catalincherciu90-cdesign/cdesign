@@ -589,9 +589,10 @@
         var formData = {
           name: document.getElementById('mf-name').value,
           phone: document.getElementById('mf-phone').value,
-          message: document.getElementById('mf-message').value
+          message: document.getElementById('mf-message').value,
+          service: 'Parteneri (formular)'
         };
-        fetch('/api/submit-form', {
+        fetch('/api/messages', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(formData)
@@ -609,6 +610,7 @@
   </script>
 
 <script src="/company-info.js" defer></script>
+<script src="/antispam.js" defer></script>
 <script src="/sarbatori.js" defer></script>
 </body>
 </html>
