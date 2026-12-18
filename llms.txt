@@ -1,0 +1,49 @@
+# C Design
+
+> C Design (c-design.ro) este o agenție de web design din România (Ilfov) care face site-uri de prezentare, magazine online și aplicații web pentru firme mici și mijlocii, la preț fix, de la 400 €. Domeniul și găzduirea sunt incluse. Lucrăm online, cu clienți din toată România și din străinătate. Prima discuție este gratuită, iar la mesaje răspundem în cel mult 2 ore.
+
+Contact: telefon și WhatsApp +40 753 116 155 · e-mail office@c-design.ro · discuție gratuită de 30 de minute: https://www.c-design.ro/programare · cerere de ofertă: https://www.c-design.ro/cere-oferta
+
+## Servicii
+
+- [Creare site de prezentare pentru firme](https://www.c-design.ro/servicii/website-design): site clar și rapid, de la 400 €, preț fix
+- [Creare magazin online](https://www.c-design.ro/servicii/ecommerce): WooCommerce, Shopify
+- [Aplicații web personalizate](https://www.c-design.ro/servicii/web-apps)
+- [Integrare AI și automatizări](https://www.c-design.ro/servicii/ai-integration)
+- [SEO și SEO local pentru Google](https://www.c-design.ro/servicii/seo)
+- [Branding și identitate vizuală](https://www.c-design.ro/servicii/branding)
+- [Administrare rețele sociale](https://www.c-design.ro/servicii/social-media)
+- [Mentenanță și găzduire site](https://www.c-design.ro/servicii/hosting-maintenance)
+- [Pachet Start-Up: site, logo și social media](https://www.c-design.ro/pachet-startup)
+- [Abonament lunar de mentenanță](https://www.c-design.ro/abonament-lunar)
+
+## Pe domenii
+
+- [Site pentru service auto și parc auto](https://www.c-design.ro/web-design-auto)
+- [Site pentru restaurante și HoReCa](https://www.c-design.ro/web-design-restaurante)
+- [Site pentru afaceri mici](https://www.c-design.ro/web-design-afaceri-mici)
+
+## Pe orașe
+
+- [Web design București](https://www.c-design.ro/web-design-bucuresti)
+- [Web design Cluj-Napoca](https://www.c-design.ro/web-design-cluj)
+- [Web design Timișoara](https://www.c-design.ro/web-design-timisoara)
+- [Web design Iași](https://www.c-design.ro/web-design-iasi)
+- [Web design Sibiu](https://www.c-design.ro/web-design-sibiu)
+- [Toate orașele](https://www.c-design.ro/web-design-orase)
+
+## Despre noi și lucrări
+
+- [Despre noi](https://www.c-design.ro/despre-noi)
+- [Portofoliu: proiecte livrate, cu studii de caz](https://www.c-design.ro/portofoliu)
+- [Blog: ghiduri despre site-uri, costuri și marketing online](https://www.c-design.ro/blog)
+
+## English
+
+C Design is a web design agency from Romania building websites, online stores and web apps for small and medium businesses, at a fixed price from €400, domain and hosting included. We work remotely with clients in Romania and abroad.
+
+- [Website design](https://www.c-design.ro/en/services/website-design)
+- [Services](https://www.c-design.ro/en/services)
+- [Portfolio](https://www.c-design.ro/en/portfolio)
+- [Request a quote](https://www.c-design.ro/en/request-a-quote)
+- [About us](https://www.c-design.ro/en/about)
