@@ -37,7 +37,8 @@ body[data-fx] .hero::before{display:none;}
 body.fx-scroll footer{position:fixed!important;left:0;right:0;top:auto;bottom:0;z-index:150;
   padding:9px 0!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);}
 body.fx-scroll footer .footer-grid-full,
-body.fx-scroll footer .footer-grid{display:none;}
+body.fx-scroll footer .footer-grid,
+body.fx-scroll footer .footer-inner{display:none;}
 body.fx-scroll footer .footer-bottom-bar,
 body.fx-scroll footer .footer-bottom{border-top:none;padding-top:0;margin:0;
   display:flex;justify-content:center;align-items:center;gap:8px 22px;flex-wrap:wrap;font-size:.74rem;}
@@ -55,6 +56,7 @@ body.fx-scroll footer.fx-open{padding:26px 0 12px!important;max-height:82vh;max-
   box-shadow:0 -14px 48px rgba(0,0,0,.45);scrollbar-width:thin;}
 body.fx-scroll footer.fx-open .footer-grid-full{display:grid;animation:fx-foot-in .45s cubic-bezier(.22,.8,.32,1);}
 body.fx-scroll footer.fx-open .footer-grid{display:grid;animation:fx-foot-in .45s cubic-bezier(.22,.8,.32,1);}
+body.fx-scroll footer.fx-open .footer-inner{display:grid;animation:fx-foot-in .45s cubic-bezier(.22,.8,.32,1);}
 @keyframes fx-foot-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 
 /* footer lizibil în modul slide: fundal aproape opac (fără text peste blur)
