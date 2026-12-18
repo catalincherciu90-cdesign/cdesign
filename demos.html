@@ -9,6 +9,7 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TB9SZT1PVZ"></script>
 <script>gtag('js',new Date());gtag('config','G-TB9SZT1PVZ',{anonymize_ip:true});</script>
 <script src="/analytics.js" defer></script>
+<script src="/contact-rapid.js" defer></script>
 <title>Galerie de site-uri demo — C Design | Portofoliu</title>
 <meta name="description" content="Site-uri demo realizate de C Design pentru restaurante, magazine, clinici, meseriași și alte domenii. Vezi cum ar putea arăta site-ul tău.">
 <meta name="robots" content="index, follow">
@@ -441,15 +442,12 @@
         .then(function(){ btn.disabled=false; btn.innerHTML=old; });
       });
     })();
-    fetch('/api/demos').then(function(r){return r.ok?r.json():[];}).then(function(list){
-      if(Array.isArray(list)&&list.length){ render(list); return; }
-      fetch('/api/site-settings').then(function(r){return r.ok?r.json():null;}).then(function(d){
-        var ex=(d&&Array.isArray(d.demoExamples)&&d.demoExamples.length)?d.demoExamples:FALLBACK;
-        render(ex);
-      }).catch(function(){ render(FALLBACK); });
+    fetch('/api/site-settings').then(function(r){return r.ok?r.json():null;}).then(function(d){
+      var ex=(d&&Array.isArray(d.demoExamples)&&d.demoExamples.length)?d.demoExamples:FALLBACK;
+      render(ex);
     }).catch(function(){ render(FALLBACK); });
   </script>
-<script src="/chat-widget.js" defer></script>
+<script src="/assistant.js" defer></script>
 <script src="/company-info.js" defer></script>
 <script src="/antispam.js" defer></script>
 <script src="/sarbatori.js" defer></script>

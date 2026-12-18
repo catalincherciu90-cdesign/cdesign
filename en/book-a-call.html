@@ -9,6 +9,7 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-K3VR7JC1QW"></script>
 <script>gtag('js',new Date());gtag('config','G-K3VR7JC1QW',{anonymize_ip:true});</script>
 <script src="/analytics.js" defer></script>
+<script src="/contact-rapid.js" defer></script>
 <title>Book a free consultation – 30 minutes | C Design</title>
 <meta name="description" content="Choose a date and time that suit you and book a free 30-minute consultation. No obligation, no hidden costs. Call: +40 753 116 155.">
 <meta name="robots" content="index, follow">
@@ -451,7 +452,26 @@
 
       const dateInput = document.getElementById('fdate');
       if (dateInput) {
-        dateInput.min = new Date().toISOString().split('T')[0];
+        // ziua de azi după ora României (nu UTC)
+        const roNow = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).replace(',', '');
+        dateInput.min = roNow().slice(0, 10);
+        // orele trecute (azi, cu cel puțin o oră înainte) și cele deja rezervate nu se pot alege
+        const refreshSlots = async () => {
+          const day = dateInput.value;
+          let taken = [];
+          if (day) { try { const r = await fetch('/api/booking-slots?date=' + encodeURIComponent(day), { cache: 'no-store' }); if (r.ok) taken = (await r.json()).taken || []; } catch (e) {} }
+          const now = roNow(), today = now.slice(0, 10);
+          const n = now.slice(11).split(':').map(Number), limit = n[0] * 60 + n[1] + 60;
+          Array.prototype.forEach.call(sel ? sel.options : [], o => {
+            if (!o.value) return;
+            if (!o.dataset.t) o.dataset.t = o.textContent;
+            const t = o.value.split(':').map(Number), isPast = day === today && (t[0] * 60 + t[1]) < limit, isTaken = taken.includes(o.value);
+            o.disabled = isPast || isTaken;
+            o.textContent = o.dataset.t + (isTaken ? ' (booked)' : isPast ? ' (passed)' : '');
+            if (o.disabled && o.selected) sel.value = '';
+          });
+        };
+        dateInput.addEventListener('change', refreshSlots);
         const blocked = cfg.blockedDates || [];
         dateInput.addEventListener('input', function() {
           const d = new Date(this.value + 'T12:00:00');
@@ -497,7 +517,6 @@
         });
         if (res.ok) {
           if (typeof fbq === 'function') fbq('track', 'Lead');
-          if (typeof gtag !== 'undefined') gtag('event', 'generate_lead', { value: 400, currency: 'EUR', event_category: 'booking' });
           btn.textContent = '✓ Thank you! We’ll contact you within 2 hours to confirm.';
           btn.style.background = '#28c840';
           this.reset();
