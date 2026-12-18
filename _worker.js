@@ -2798,6 +2798,22 @@ export default {
       } catch { return json({ error: 'A apărut o eroare. Încearcă din nou.' }, 500); }
     }
 
+    // ── IndexNow: anunță Bing (folosit și de ChatGPT), Yandex, Seznam etc. că paginile s-au schimbat ──
+    // Cheia publică e fișierul /1b8b6e7616cac2fe7b6e197efcbee6d5.txt din rădăcina site-ului.
+    if (path === '/api/indexnow' && request.method === 'POST') {
+      if (!isAdmin(url, env)) return json({ error: 'Acces neautorizat' }, 401);
+      let b = {};
+      try { b = await request.json(); } catch {}
+      const urls = (Array.isArray(b.urls) ? b.urls : []).map(String)
+        .filter(u => /^https:\/\/www\.c-design\.ro\//.test(u)).slice(0, 10000);
+      if (!urls.length) return json({ error: 'Nicio adresă validă.' }, 400);
+      const r = await fetch('https://api.indexnow.org/indexnow', {
+        method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' },
+        body: JSON.stringify({ host: 'www.c-design.ro', key: '1b8b6e7616cac2fe7b6e197efcbee6d5', keyLocation: 'https://www.c-design.ro/1b8b6e7616cac2fe7b6e197efcbee6d5.txt', urlList: urls })
+      });
+      return json({ ok: r.status === 200 || r.status === 202, status: r.status, sent: urls.length, body: (await r.text()).slice(0, 300) });
+    }
+
     // ── EVIDENȚA ACORDURILOR PENTRU COOKIE-URI ──
     // Legea 506/2004 (modificată prin Legea 219/2026): acordul și momentul lui trebuie să poată fi dovedite.
     // Se păstrează doar un ID aleator al browserului (fără nume, e-mail sau IP), alegerea, data și pagina.
