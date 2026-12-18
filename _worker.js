@@ -2019,7 +2019,7 @@ function blogNotFound() {
     { status: 404, headers: { 'Content-Type': 'text/html;charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 function promoDraft404() {
-  return new Response('<!DOCTYPE html><meta charset="utf-8"><title>Pagina nu a fost găsită</title><body style="font-family:system-ui,sans-serif;text-align:center;padding:80px 20px;color:#334155;"><h1>Pagina nu a fost găsită</h1><p><a href="https://www.c-design.ro" style="color:#00AAAC;">Înapoi la C Design →</a></p></body>', { status: 404, headers: { 'Content-Type': 'text/html;charset=utf-8' } });
+  return new Response('<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Pagina nu a fost găsită</title><body style="font-family:system-ui,sans-serif;text-align:center;padding:80px 20px;color:#334155;"><h1>Pagina nu a fost găsită</h1><p><a href="https://www.c-design.ro" style="color:#00AAAC;">Înapoi la C Design →</a></p></body>', { status: 404, headers: { 'Content-Type': 'text/html;charset=utf-8', 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' } });
 }
 // Verifică un token de previzualizare (?pt=...) valabil (setat de admin, TTL scurt în KV).
 async function validPreviewToken(env, url) {
@@ -2423,6 +2423,10 @@ export default {
       const enLoc = (loc) => EN_OF[loc] || (loc.startsWith('/servicii/') ? '/en/services/' + loc.slice(10)
         : loc.startsWith('/portofoliu/') ? '/en/portfolio/' + loc.slice(12)
         : loc === '/web-design-orase' ? '/en/web-design-cities' : /^\/web-design-[a-z-]+$/.test(loc) ? '/en' + loc : null);
+      // Referral și Giveaway intră în sitemap doar când sunt publicate din admin
+      for (const k of ['referral', 'giveaway']) {
+        if (!(await promoPagePublished(env, k))) { const i = staticPages.findIndex(p => p.loc === '/' + k); if (i >= 0) staticPages.splice(i, 1); }
+      }
       const enPages = staticPages.map(p => ({ ...p, loc: enLoc(p.loc) })).filter(p => p.loc);
       const parts = staticPages.concat(enPages).map(p => urlXml(BASE + p.loc, SITE_LASTMOD, p.cf, p.pr));
       // Notă: paginile demo individuale (/demos/*.html) sunt intenționat
@@ -2491,18 +2495,17 @@ export default {
       }
     }
 
-    if (path === '/referral' || path === '/referral/') {
-      if (!isAdmin(url, env) && !(await validPreviewToken(env, url)) && !(await promoPagePublished(env, 'referral'))) return promoDraft404();
-      const assetUrl = new URL(request.url);
-      assetUrl.pathname = '/referral.html';
-      return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
-    }
-
-    if (path === '/giveaway' || path === '/giveaway/') {
-      if (!isAdmin(url, env) && !(await validPreviewToken(env, url)) && !(await promoPagePublished(env, 'giveaway'))) return promoDraft404();
-      const assetUrl = new URL(request.url);
-      assetUrl.pathname = '/giveaway.html';
-      return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+    // Paginile Referral și Giveaway (RO + EN) se văd doar când sunt publicate din admin
+    // (sau cu token de admin / de previzualizare). Cloudflare trimite aceste adrese întâi
+    // la Worker (run_worker_first în wrangler.toml), ca verificarea să ruleze mereu.
+    {
+      const pm = /^\/(en\/)?(referral|giveaway)(\.html)?\/?$/.exec(path);
+      if (pm) {
+        if (!isAdmin(url, env) && !(await validPreviewToken(env, url)) && !(await promoPagePublished(env, pm[2]))) return promoDraft404();
+        const assetUrl = new URL(request.url);
+        assetUrl.pathname = '/' + (pm[1] || '') + pm[2] + '.html';
+        return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
+      }
     }
 
     if (/^\/blog\/[^/]+$/.test(path) && request.method === 'GET') {
