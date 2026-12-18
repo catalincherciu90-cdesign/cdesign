@@ -2530,7 +2530,7 @@ export default {
       if (pm) {
         if (!isAdmin(url, env) && !(await validPreviewToken(env, url)) && !(await promoPagePublished(env, pm[2]))) return promoDraft404();
         const assetUrl = new URL(request.url);
-        assetUrl.pathname = '/' + (pm[1] || '') + pm[2] + '.html';
+        assetUrl.pathname = '/' + (pm[1] || '') + pm[2];   // fără .html: Cloudflare ar răspunde cu o redirecționare
         return env.ASSETS.fetch(new Request(assetUrl.toString(), request));
       }
     }
