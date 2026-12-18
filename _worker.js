@@ -2226,6 +2226,20 @@ export default {
       }
     }
 
+    // ── Fișierele statice: Worker-ul rulează primul pentru toate cererile (run_worker_first),
+    // ca redirecționarea spre www să meargă peste tot. Ca să nu se schimbe nimic altceva,
+    // orice adresă care există ca fișier e servită exact ca înainte (fișierul are prioritate),
+    // iar redirecționările automate ale Cloudflare (.html, slash final) devin permanente (301).
+    if ((request.method === 'GET' || request.method === 'HEAD') && !path.startsWith('/api/')
+        && !/^\/(en\/)?(referral|giveaway)(\.html)?\/?$/.test(path)) {
+      const a = await env.ASSETS.fetch(request);
+      if (a.status === 307 || a.status === 308) {
+        const loc = a.headers.get('Location') || '';
+        if (loc) return Response.redirect(new URL(loc, 'https://www.c-design.ro').toString(), 301);
+      }
+      if (a.status !== 404) return a;
+    }
+
     // ── MAINTENANCE MODE ──────────────────────────────────────
     // Skip maintenance check for: admin API, admin page, static assets, token bypass
     const isAdminReq = path === '/programari' || path === '/programari.html' || path.startsWith('/api/');
