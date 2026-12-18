@@ -2219,6 +2219,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+    // O singură adresă pentru Google: c-design.ro → www.c-design.ro (301). API-ul rămâne pe ambele.
+    if (url.hostname === 'c-design.ro' && (request.method === 'GET' || request.method === 'HEAD') && !path.startsWith('/api/')) {
+      return Response.redirect('https://www.c-design.ro' + path + url.search, 301);
+    }
     // Autentificare admin și prin antet (Authorization: Bearer <token>), pe lângă ?token=.
     // Tokenul valid din antet e trecut în url, ca toate verificările isAdmin(url, env) să-l vadă.
     {
