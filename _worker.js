@@ -160,7 +160,7 @@ fbq('init','893560673744618');fbq('track','PageView');
   checkConsent();
 })();
 <\/script>
-<script src="/cookie-consent.js" defer><\/script>
+<script src="/analytics.js" defer><\/script>
 </head>
 <body data-fx>
 <nav>
@@ -1184,7 +1184,20 @@ h1,h2,h3{font-family:'Poppins',sans-serif;color:var(--ink);letter-spacing:-.02em
 .cta p{margin:14px auto 26px;max-width:540px;color:#c7d3d3}
 .foot{padding:30px 24px;text-align:center;font-size:.88rem;color:var(--body);border-top:1px solid var(--line)}
 @media(max-width:780px){.cs-row{grid-template-columns:1fr;gap:20px}.cs-row.rev .cs-row-img{order:0}.feat ul{grid-template-columns:1fr}.topbar nav .btn-o{display:none}}
-</style></head><body>
+</style>
+<script>
+window.dataLayer=window.dataLayer||[];window.gtag=window.gtag||function(){dataLayer.push(arguments);};
+gtag('js',new Date());gtag('config','G-K3VR7JC1QW');
+!function(f){if(f.fbq)return;var n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[]}(window);
+fbq('init','893560673744618');fbq('track','PageView');
+(function(){var d=false;function L(){if(d)return;d=true;
+var a=document.createElement('script');a.src='https://www.googletagmanager.com/gtag/js?id=G-K3VR7JC1QW';a.async=true;document.head.appendChild(a);
+var b=document.createElement('script');b.src='https://connect.facebook.net/en_US/fbevents.js';b.async=true;document.head.appendChild(b);}
+try{if(localStorage.getItem('cdCookieConsent')==='granted'||localStorage.getItem('cd_cookie_consent')==='granted')L();}catch(e){}
+window.addEventListener('cookie-consent-granted',L);})();
+<\/script>
+<script src="/analytics.js" defer><\/script>
+</head><body>
 <header class="topbar"><div class="wrap">
   <a href="${T.homeUrl}" class="logo" aria-label="C Design"><img src="/logo-c-design.webp" alt="C Design" width="152" height="44" style="height:34px;width:auto;display:block"></a>
   <nav><a href="${T.listUrl}" class="back">${T.back}</a><a href="${T.otherBase}${encodeURIComponent(id)}" class="back" hreflang="${EN ? 'ro' : 'en'}" lang="${EN ? 'ro' : 'en'}" aria-label="${EN ? 'Versiunea în română' : 'English version'}">${T.otherLang}</a><a href="${T.quoteUrl}" class="btn btn-p">${T.quote}</a></nav>
