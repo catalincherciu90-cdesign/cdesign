@@ -9,6 +9,7 @@
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-TB9SZT1PVZ"></script>
 <script>gtag('js',new Date());gtag('config','G-TB9SZT1PVZ',{anonymize_ip:true});</script>
 <script src="/analytics.js" defer></script>
+<script src="/contact-rapid.js" defer></script>
 <title>Demo website gallery — C Design | Portfolio</title>
 <meta name="description" content="Demo websites built by C Design for restaurants, shops, clinics, tradespeople and more. See what we can build for your business.">
 <meta name="robots" content="index, follow">
@@ -442,12 +443,9 @@
         .then(function(){ btn.disabled=false; btn.innerHTML=old; });
       });
     })();
-    fetch('/api/demos').then(function(r){return r.ok?r.json():[];}).then(function(list){
-      if(Array.isArray(list)&&list.length){ render(list); return; }
-      render(FALLBACK);
-    }).catch(function(){ render(FALLBACK); });
+    render(FALLBACK);
   </script>
-<script src="/chat-widget.js" defer></script>
+<script src="/assistant.js" defer></script>
 <script src="/company-info.js" defer></script>
 <script src="/antispam.js" defer></script>
 <script src="/sarbatori.js" defer></script>

@@ -161,6 +161,7 @@ fbq('init','893560673744618');fbq('track','PageView');
 })();
 <\/script>
 <script src="/analytics.js" defer><\/script>
+<script src="/contact-rapid.js" defer><\/script>
 </head>
 <body data-fx>
 <nav>
@@ -1066,6 +1067,41 @@ async function loadEnData(env, request, name) {
   } catch { return null; }
 }
 
+// ── Programări: verificarea orei alese (ora României) ──
+async function bookingTakenTimes(env, date) {
+  const raw = await env.PROGRAMARI.get('__index__');
+  const index = raw ? JSON.parse(raw) : [];
+  const out = [];
+  for (const e of index) {
+    if (!e || e.date !== date) continue;
+    const r = await env.PROGRAMARI.get(e.id);
+    const b = r ? JSON.parse(r) : null;
+    if (b && b.status !== 'anulat' && b.time) out.push(String(b.time));
+  }
+  return out;
+}
+async function bookingSlotCheck(env, date, time, en) {
+  const M = en ? {
+    bad: 'Please choose a valid date and time.', past: 'That time has already passed. Please choose a later one.',
+    day: 'We’re not available that day. Please choose a working day.', hours: 'Please choose a time within our working hours.',
+    taken: 'That time has just been booked. Please choose another one.'
+  } : {
+    bad: 'Alege o dată și o oră valide.', past: 'Ora aleasă a trecut deja. Te rugăm să alegi o oră viitoare.',
+    day: 'Ziua aleasă nu este disponibilă. Te rugăm să alegi o zi lucrătoare.', hours: 'Te rugăm să alegi o oră din programul de lucru.',
+    taken: 'Ora aleasă tocmai a fost rezervată. Te rugăm să alegi altă oră.'
+  };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return M.bad;
+  const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).replace(',', '');
+  if (date + ' ' + time <= now) return M.past;
+  let cfg = { workingDays: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '18:00', blockedDates: [] };
+  try { const raw = await env.PROGRAMARI.get('__settings__'); if (raw) cfg = Object.assign(cfg, JSON.parse(raw)); } catch {}
+  const dow = new Date(date + 'T12:00:00Z').getUTCDay();
+  if (!(cfg.workingDays || []).includes(dow) || (cfg.blockedDates || []).includes(date)) return M.day;
+  if (time < (cfg.startTime || '00:00') || time >= (cfg.endTime || '24:00')) return M.hours;
+  if ((await bookingTakenTimes(env, date)).includes(time)) return M.taken;
+  return '';
+}
+
 function renderCaseStudy(id, cs, lang) {
   const EN = lang === 'en';
   const T = EN ? {
@@ -1073,14 +1109,14 @@ function renderCaseStudy(id, cs, lang) {
     descSuffix: '. C Design case study: what we built, how it looks and what the website can do.',
     back: '← Portfolio', quote: 'Get a quote', live: 'See the live website ↗', similar: 'I want a similar website',
     about: 'About the <b>project</b>', features: 'What the <b>website</b> can do', ctaH: 'Want a website <b>like this</b>?',
-    ctaP: 'We build you a clear, fast website designed to bring in customers — at a fixed price.', ctaBtn: 'Get a free quote',
+    ctaP: 'We build you a clear, fast website designed to bring in customers — at a fixed price.', ctaBtn: 'Get a free quote', orTalk: 'Or talk to us directly:',
     homeUrl: '/en/', quoteUrl: '/en/request-a-quote', listUrl: '/en/portfolio', base: '/en/portfolio/', otherLang: 'RO', otherBase: '/portofoliu/'
   } : {
     home: 'Acasă', portfolio: 'Portofoliu', portfolioSuffix: ' | Portofoliu C Design',
     descSuffix: '. Studiu de caz C Design: ce am construit, cum arată și ce funcții are site-ul.',
     back: '← Portofoliu', quote: 'Cere ofertă', live: 'Vezi site-ul online ↗', similar: 'Vreau un site similar',
     about: 'Despre <b>proiect</b>', features: 'Ce poate face <b>site-ul</b>', ctaH: 'Vrei un site <b>ca acesta</b>?',
-    ctaP: 'Îți construim un site clar și rapid, gândit pentru clienții tăi, la preț fix.', ctaBtn: 'Cere o ofertă gratuită',
+    ctaP: 'Îți construim un site clar și rapid, gândit pentru clienții tăi, la preț fix.', ctaBtn: 'Cere o ofertă gratuită', orTalk: 'Sau vorbește direct cu noi:',
     homeUrl: '/', quoteUrl: '/cere-oferta', listUrl: '/portofoliu', base: '/portofoliu/', otherLang: 'EN', otherBase: '/en/portfolio/'
   };
   const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -1182,6 +1218,8 @@ h1,h2,h3{font-family:'Poppins',sans-serif;color:var(--ink);letter-spacing:-.02em
 .cta h2{color:#fff;font-weight:300;font-size:clamp(1.7rem,3.4vw,2.5rem)}
 .cta h2 b{font-weight:700}
 .cta p{margin:14px auto 26px;max-width:540px;color:#c7d3d3}
+.cta-contact{margin-top:22px;color:#c7d3d3;font-size:.95rem;line-height:1.8}
+.cta-contact a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .foot{padding:30px 24px;text-align:center;font-size:.88rem;color:var(--body);border-top:1px solid var(--line)}
 @media(max-width:780px){.cs-row{grid-template-columns:1fr;gap:20px}.cs-row.rev .cs-row-img{order:0}.feat ul{grid-template-columns:1fr}.topbar nav .btn-o{display:none}}
 </style>
@@ -1197,6 +1235,7 @@ try{if(localStorage.getItem('cdCookieConsent')==='granted'||localStorage.getItem
 window.addEventListener('cookie-consent-granted',L);})();
 <\/script>
 <script src="/analytics.js" defer><\/script>
+<script src="/contact-rapid.js" defer><\/script>
 </head><body>
 <header class="topbar"><div class="wrap">
   <a href="${T.homeUrl}" class="logo" aria-label="C Design"><img src="/logo-c-design.webp" alt="C Design" width="152" height="44" style="height:34px;width:auto;display:block"></a>
@@ -1220,6 +1259,7 @@ window.addEventListener('cookie-consent-granted',L);})();
   <h2>${T.ctaH}</h2>
   <p>${T.ctaP}</p>
   <a href="${T.quoteUrl}" class="btn btn-p">${T.ctaBtn}</a>
+  <div class="cta-contact">${T.orTalk} <a href="tel:+40753116155">0753 116 155</a> · <a href="mailto:office@c-design.ro">office@c-design.ro</a> · <a href="https://wa.me/40753116155" target="_blank" rel="noopener noreferrer">WhatsApp</a></div>
 </section>
 <footer class="foot">© C Design · <a href="${T.homeUrl}" style="color:var(--blue)">c-design.ro</a>${cs.link ? ` · <a href="${esc(cs.link)}" target="_blank" rel="noopener" style="color:var(--blue)">${esc(cs.link.replace(/^https?:\/\//, ''))}</a>` : ''}</footer>
 <script src="/company-info.js" defer></script>
@@ -2733,6 +2773,8 @@ export default {
         if (!emailRegex.test(booking.email)) return json({error:'Adresa de email nu este validă.'}, 400);
         if (!phoneRegex.test(booking.phone)) return json({error:'Numărul de telefon nu este valid.'}, 400);
         if (!booking.name || booking.name.length < 2) return json({error:'Numele nu este valid.'}, 400);
+        const slotErr = await bookingSlotCheck(env, String(date), String(time), /\/en\//.test(request.headers.get('Referer') || ''));
+        if (slotErr) return json({ error: slotErr }, 409);
         await env.PROGRAMARI.put(id, JSON.stringify(booking));
         const raw = await env.PROGRAMARI.get('__index__');
         const index = raw ? JSON.parse(raw) : [];
@@ -2742,6 +2784,13 @@ export default {
         await sendBookingNotification(booking, env);
         return json({ success: true, id });
       } catch { return json({ error: 'A apărut o eroare. Încearcă din nou.' }, 500); }
+    }
+
+    // orele deja rezervate într-o zi (fără nume sau alte date), ca formularul să nu le mai ofere
+    if (path === '/api/booking-slots' && request.method === 'GET') {
+      const d = url.searchParams.get('date') || '';
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json({ taken: [] });
+      try { return json({ taken: await bookingTakenTimes(env, d) }); } catch { return json({ taken: [] }); }
     }
 
     if (path === '/api/bookings' && request.method === 'GET') {
