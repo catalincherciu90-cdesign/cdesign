@@ -1805,7 +1805,9 @@ async function isHuman(request, env) {
 const HUMAN_REQUIRED = { error: 'Bifează „Nu sunt robot” și trimite din nou. / Please tick “I\'m not a robot” and send again.', human: false };
 
 function isAdmin(url, env) {
-  return url.searchParams.get('token') === (env.ADMIN_TOKEN || ADMIN_TOKEN);
+  // fără parolă setată în Cloudflare, nimeni nu intră (un ?token= gol nu e acceptat)
+  const t = env.ADMIN_TOKEN || ADMIN_TOKEN;
+  return !!t && url.searchParams.get('token') === t;
 }
 
 function buildMaintenancePage(m) {
@@ -2295,7 +2297,7 @@ export default {
     // ── MAINTENANCE MODE ──────────────────────────────────────
     // Skip maintenance check for: admin API, admin page, static assets, token bypass
     const isAdminReq = path === '/programari' || path === '/programari.html' || path.startsWith('/api/');
-    const hasToken = url.searchParams.get('token') === (env.ADMIN_TOKEN || ADMIN_TOKEN);
+    const hasToken = isAdmin(url, env);
     if (!isAdminReq && !hasToken) {
       try {
         const mRaw = await env.PROGRAMARI.get('__maintenance__');
@@ -2732,7 +2734,7 @@ export default {
         const { username, password } = await request.json();
         const validUser  = env.ADMIN_USER  || ADMIN_USER;
         const validToken = env.ADMIN_TOKEN || ADMIN_TOKEN;
-        if (username === validUser && password === validToken)
+        if (validToken && username === validUser && password === validToken)
           return json({ success: true }, 200, request);
         return json({ error: 'Credențiale incorecte' }, 401, request);
       } catch { return json({ error: 'Eroare server' }, 500, request); }
