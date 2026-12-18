@@ -3693,6 +3693,18 @@
             </div>
           </div>
 
+          <!-- Semnătura prestatorului -->
+          <div style="background:var(--bg3);border:1px solid var(--border-soft);border-radius:10px;padding:18px 20px;margin-bottom:14px;">
+            <div style="font-family:'Share Tech Mono',monospace;font-size:.72rem;color:var(--teal);margin-bottom:12px;">&#x270D; semn&#x103;tura_prestator — apare &icirc;n contractele generate (nu e public&#x103; pe site)</div>
+            <div id="sig-preview" style="background:#fff;border-radius:8px;min-height:96px;display:flex;align-items:center;justify-content:center;padding:10px;color:#64748b;font-size:.85rem;">Nicio semn&#x103;tur&#x103; salvat&#x103;.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center;">
+              <label class="btn-edit" style="cursor:pointer;">&#x1F4F7; Alege imaginea<input type="file" id="sig-file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="sigUpload(this)"></label>
+              <button type="button" class="btn-edit" id="sig-del" onclick="sigDelete()" style="display:none;color:#f87171;">&#x1F5D1; &#x15E;terge</button>
+              <span id="sig-status" style="font-size:.78rem;color:var(--muted);"></span>
+            </div>
+            <div style="font-size:.76rem;color:var(--muted);margin-top:8px;line-height:1.5;">Poz&#x103; sau scan cu semn&#x103;tura pe hârtie alb&#x103;; fundalul alb se elimin&#x103; automat. Po&#x21B;i alege la fiecare contract dac&#x103; s&#x103; apar&#x103;.</div>
+          </div>
+
           <!-- Termeni standard -->
           <div style="background:var(--bg3);border:1px solid var(--border-soft);border-radius:10px;padding:18px 20px;">
             <div style="font-family:'Share Tech Mono',monospace;font-size:.72rem;color:var(--teal);margin-bottom:14px;">&#x2696; termeni_standard — valori implicite pentru contracte noi</div>
@@ -4119,6 +4131,7 @@
                 </div>
                 <div class="f-group"><label class="f-label">// num&#x103;r exemplare</label><input class="f-input" type="number" id="cnt-exemplare" value="2" min="1" max="10" style="margin-top:4px;width:80px;"></div>
               </details>
+              <label class="cnt-check" style="margin-top:12px;"><input type="checkbox" id="cnt-semnatura" checked> <span>Pune semn&#x103;tura mea pe contract (din Set&#x103;ri &rarr; Template contract)</span></label>
 
               <button id="cnt-gen-btn" onclick="genereazaContract()" style="width:100%;margin-top:16px;background:var(--teal);color:#060f0f;font-weight:700;font-size:.9rem;padding:12px;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;">
                 &#x1F4DD; Genereaz&#x103; contractul
@@ -5624,6 +5637,7 @@
   }
 
   async function fetchContractTemplate() {
+    sigLoad();
     try {
       const d = await fetch('/api/contract-template?token=' + encodeURIComponent(adminToken)).then(r => r.json());
       TMPL_FIELDS.forEach(([id, key]) => {
@@ -5633,6 +5647,66 @@
       // câmpurile goale vin precompletate de server cu datele din registrul ANAF
       [['tmpl-prest-nume', COMPANY_INFO.nume]].forEach(([id, v]) => { const el = document.getElementById(id); if (el && !el.value.trim()) el.value = v; });
     } catch {}
+  }
+
+  // ── Semnătura prestatorului (privată; doar în contracte) ──
+  async function sigLoad() {
+    const box = document.getElementById('sig-preview'); if (!box) return;
+    try {
+      const d = await fetch('/api/contract-signature?token=' + encodeURIComponent(adminToken)).then(r => r.json());
+      sigShow(d.dataUrl || '');
+    } catch { box.textContent = 'Nu am putut încărca semnătura.'; }
+  }
+  function sigShow(url) {
+    const box = document.getElementById('sig-preview'), del = document.getElementById('sig-del');
+    if (url) { box.innerHTML = '<img src="' + url + '" alt="Semnătura" style="max-height:90px;max-width:100%;">'; if (del) del.style.display = ''; }
+    else { box.textContent = 'Nicio semnătură salvată.'; if (del) del.style.display = 'none'; }
+  }
+  // Imaginea e micșorată și fundalul alb devine transparent, direct în browser
+  function sigProcess(file) {
+    return new Promise((res, rej) => {
+      const img = new Image(), fr = new FileReader();
+      fr.onload = () => { img.src = fr.result; };
+      fr.onerror = rej;
+      img.onload = () => {
+        const k = Math.min(1, 700 / img.width), W = Math.round(img.width * k), H = Math.round(img.height * k);
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const x = c.getContext('2d'); x.drawImage(img, 0, 0, W, H);
+        const d = x.getImageData(0, 0, W, H), p = d.data;
+        let minX = W, minY = H, maxX = 0, maxY = 0;
+        for (let i = 0; i < p.length; i += 4) {
+          const l = 0.3 * p[i] + 0.59 * p[i + 1] + 0.11 * p[i + 2];
+          const a = Math.max(0, Math.min(255, (215 - l) * 255 / 110));   // deschis → transparent, cerneală → opac
+          p[i + 3] = Math.min(p[i + 3], a);
+          if (a > 40) { const j = i / 4, xx = j % W, yy = (j - xx) / W; if (xx < minX) minX = xx; if (xx > maxX) maxX = xx; if (yy < minY) minY = yy; if (yy > maxY) maxY = yy; }
+        }
+        x.putImageData(d, 0, 0);
+        if (maxX <= minX || maxY <= minY) { rej(new Error('gol')); return; }
+        const pad = 6, cx = Math.max(0, minX - pad), cy = Math.max(0, minY - pad), cw = Math.min(W, maxX + pad) - cx, ch = Math.min(H, maxY + pad) - cy;
+        const o = document.createElement('canvas'); o.width = cw; o.height = ch;
+        o.getContext('2d').drawImage(c, cx, cy, cw, ch, 0, 0, cw, ch);
+        res(o.toDataURL('image/png'));
+      };
+      img.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+  async function sigUpload(input) {
+    const f = input.files && input.files[0]; input.value = '';
+    if (!f) return;
+    const st = document.getElementById('sig-status'); st.textContent = 'Se prelucrează…';
+    try {
+      const dataUrl = await sigProcess(f);
+      const r = await fetch('/api/contract-signature?token=' + encodeURIComponent(adminToken), { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dataUrl }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { st.textContent = d.error || 'Nu am putut salva semnătura.'; return; }
+      sigShow(dataUrl); st.textContent = 'Semnătura a fost salvată.';
+    } catch (e) { st.textContent = 'Nu am găsit o semnătură în imagine. Încearcă o poză mai clară, pe hârtie albă.'; }
+  }
+  async function sigDelete() {
+    if (!confirm('Ștergi semnătura salvată? Contractele noi nu o vor mai avea.')) return;
+    const r = await fetch('/api/contract-signature?token=' + encodeURIComponent(adminToken), { method: 'DELETE' });
+    if (r.ok) { sigShow(''); document.getElementById('sig-status').textContent = 'Semnătura a fost ștearsă.'; }
   }
 
   async function saveContractTemplate() {
@@ -10628,6 +10702,7 @@
     cntSet('cnt-moneda', 'EUR'); cntSet('cnt-avans-pct', 50);
     cntSet('cnt-termen-plata', 15); cntSet('cnt-pen-plata', 0.5); cntSet('cnt-pen-gen', 0.1); cntSet('cnt-zile-sterg', 15); cntSet('cnt-exemplare', 2);
     cntSet('cnt-data', new Date().toISOString().slice(0, 10));
+    if (cntEl('cnt-semnatura')) cntEl('cnt-semnatura').checked = true;
     const nr = cntEl('cnt-numar'); if (nr) nr.placeholder = 'automat: ' + cntNextNumber();
     cntEl('cnt-form-title').textContent = '// contract nou de prestări servicii informatice';
     cntEl('cnt-cancel-edit').style.display = 'none';
@@ -10708,6 +10783,7 @@
       termenPlata: cntVal('cnt-termen-plata'), penPlata: cntVal('cnt-pen-plata'), penGen: cntVal('cnt-pen-gen'),
       zileStergere: cntVal('cnt-zile-sterg'), exemplare: cntVal('cnt-exemplare'),
       ofertaId: cntVal('cnt-din-oferta') || null,
+      semnaturaPrestator: cntEl('cnt-semnatura') ? cntEl('cnt-semnatura').checked : true,
     };
   }
 
@@ -10764,6 +10840,7 @@
     cntSet('cnt-avans-pct', c.avansPct); cntSet('cnt-ment-lunar', c.mentenantaLunara || '');
     cntSet('cnt-termen-plata', c.termenPlata); cntSet('cnt-pen-plata', c.penPlata); cntSet('cnt-pen-gen', c.penGen);
     cntSet('cnt-zile-sterg', c.zileStergere); cntSet('cnt-exemplare', c.exemplare);
+    if (cntEl('cnt-semnatura')) cntEl('cnt-semnatura').checked = c.semnaturaPrestator !== false;
     cntEl('cnt-form-title').textContent = '// editezi contractul nr. ' + c.numar;
     cntEl('cnt-cancel-edit').style.display = '';
     cntEl('cnt-gen-btn').innerHTML = '&#x1F4BE; Salvează modificările';

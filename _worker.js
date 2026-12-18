@@ -1418,6 +1418,7 @@ function cleanContractCD(b, prev) {
     penGen: num(b.penGen, 0.1, 0, 10),
     zileStergere: num(b.zileStergere, 15, 1, 365),
     exemplare: num(b.exemplare, 2, 1, 10),
+    semnaturaPrestator: b.semnaturaPrestator !== false,
     ofertaId: str(b.ofertaId, 64) || null,
   };
   out.total = Math.round(out.total * 100) / 100;
@@ -1635,6 +1636,9 @@ function renderContractCD(c, prest, opts) {
   table.semn td{width:50%;vertical-align:top;text-align:center;padding:0 10px}
   .semn .rol{font-weight:bold;text-transform:uppercase}
   .semn .linie{margin-top:46px;border-top:1px solid #333;padding-top:4px;font-size:10pt;color:#555}
+  .semn .sigimg{height:74px;margin-top:4px;display:flex;align-items:flex-end;justify-content:center}
+  .semn .sigimg img{max-height:74px;max-width:190px;mix-blend-mode:multiply}
+  .semn .linie-sig{margin-top:-8px}
   @media print{.page{padding:0;max-width:none}}`;
   // reguli doar pentru ecran (paged.js le ignoră: data-pagedjs-ignore)
   const screenCss = `
@@ -1649,10 +1653,11 @@ function renderContractCD(c, prest, opts) {
   @media(max-width:600px){body:not(.paged) .page{padding:24px 18px 110px}.bar{left:12px;right:12px;bottom:12px}.bar a,.bar button{flex:1;text-align:center;padding:12px 8px}}
   @media print{.bar{display:none}body{background:#fff}.pagedjs_pages{zoom:1 !important;padding:0}.pagedjs_page{box-shadow:none;margin:0}}`;
 
+  const sigImg = (prest.semnatura && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(prest.semnatura)) ? prest.semnatura : '';
   const signatures = `
   <table class="semn"><tr>
-    <td><div class="rol">Prestator,</div><div>${e(prest.nume)}</div><div>${e(prReprNume.trim())}</div><div class="linie">semnătura și ștampila</div></td>
-    <td><div class="rol">Beneficiar,</div><div>${e(B.name)}</div><div>${e(benefSemn)}</div><div class="linie">${B.tip === 'pf' ? 'semnătura' : 'semnătura și ștampila'}</div></td>
+    <td><div class="rol">Prestator,</div><div>${e(prest.nume)}</div><div>${e(prReprNume.trim())}</div>${sigImg ? `<div class="sigimg"><img src="${sigImg}" alt="Semnătura prestatorului"${forWord ? ' width="170" height="100"' : ''}></div><div class="linie linie-sig">semnătura și ștampila</div>` : '<div class="linie">semnătura și ștampila</div>'}</td>
+    <td><div class="rol">Beneficiar,</div><div>${e(B.name)}</div><div>${e(benefSemn)}</div>${sigImg ? '<div class="sigimg"></div><div class="linie linie-sig">' : '<div class="linie">'}${B.tip === 'pf' ? 'semnătura' : 'semnătura și ștampila'}</div></td>
   </tr></table>`;
 
   // Pe ecran: foi A4 (paged.js, găzduit la /vendor/pagedjs), cu subsol pe fiecare pagină.
@@ -4954,6 +4959,23 @@ Răspunde DOAR cu JSON: {"items":[{"seg":1,"type":"todo|meeting|deadline|note","
 
     // ── CONTRACT TEMPLATE ────────────────────────────────────
 
+    // ── Semnătura prestatorului (privată: doar admin; apare doar în contractele generate) ──
+    if (path === '/api/contract-signature') {
+      if (!isAdmin(url, env)) return json({ error: 'Acces neautorizat' }, 401);
+      const K = '__semnatura_prestator__';
+      if (request.method === 'GET') return new Response(JSON.stringify({ dataUrl: (await env.PROGRAMARI.get(K)) || '' }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+      if (request.method === 'PUT') {
+        const b = await request.json().catch(() => ({}));
+        const d = String(b.dataUrl || '');
+        if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(d)) return json({ error: 'Trimite o imagine PNG, JPG sau WebP.' }, 400);
+        if (d.length > 400000) return json({ error: 'Imaginea e prea mare (maxim ~300 KB).' }, 400);
+        await env.PROGRAMARI.put(K, d);
+        return json({ success: true });
+      }
+      if (request.method === 'DELETE') { await env.PROGRAMARI.delete(K); return json({ success: true }); }
+      return json({ error: 'Metodă nepermisă' }, 405);
+    }
+
     if (path === '/api/contract-template' && request.method === 'GET') {
       if (!isAdmin(url, env)) return json({ error: 'Acces neautorizat' }, 401);
       try {
@@ -5100,6 +5122,7 @@ Răspunde DOAR cu JSON: {"items":[{"seg":1,"type":"todo|meeting|deadline|note","
             regcom: t.prestRegcom || COMPANY_DEFAULTS.regcom, adresa: await companySediu(env, t),
             email: t.prestEmail || 'office@c-design.ro', tel: t.prestTel || '',
             iban: t.prestIban || '', banca: t.prestBanca || '', repr: t.prestRepr || '',
+            semnatura: c.semnaturaPrestator === false ? '' : ((await env.PROGRAMARI.get('__semnatura_prestator__')) || ''),
           };
           const word = url.searchParams.get('format') === 'doc';
           const html = renderContractCD(c, prestCD, { word, token: url.searchParams.get('token') || '' });
