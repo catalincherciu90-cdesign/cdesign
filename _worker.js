@@ -2219,6 +2219,10 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path === '/api/_host') {   // diagnostic temporar
+      const h = {}; for (const k of ['host', 'x-forwarded-host', 'x-original-host', 'cf-worker', 'x-forwarded-proto', 'cdn-loop', 'referer']) h[k] = request.headers.get(k);
+      return new Response(JSON.stringify({ hostname: url.hostname, url: request.url, h }), { headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    }
     // O singură adresă pentru Google: c-design.ro → www.c-design.ro (301). API-ul rămâne pe ambele.
     if (url.hostname === 'c-design.ro' && (request.method === 'GET' || request.method === 'HEAD') && !path.startsWith('/api/')) {
       return Response.redirect('https://www.c-design.ro' + path + url.search, 301);
