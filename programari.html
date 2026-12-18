@@ -2305,6 +2305,7 @@
     <button class="tab" onclick="switchTab('chatai',this)">&#x1F4AC; Chat AI <span class="tab-badge" id="chatai-tab-badge"></span></button>
     <button class="tab" onclick="switchTab('mesaje',this)">&#x1F4E8; Mesaje <span class="tab-badge" id="mesaje-tab-badge"></span></button>
     <button class="tab" onclick="switchTab('gsc',this)">&#x1F50E; Search Console</button>
+    <button class="tab" onclick="switchTab('cookies',this)">&#x1F36A; Cookie-uri</button>
     <button class="tab" onclick="switchTab('blog',this)">&#x270D; Blog</button>
     <button class="tab" onclick="switchTab('social',this)">&#x1F4F1; Social Media</button>
     <button class="tab" onclick="switchTab('pagini',this)">&#x1F4C4; Pagini</button>
@@ -2803,6 +2804,29 @@
         <button class="btn-save" onclick="loadGsc()" style="padding:8px 16px;font-size:.85rem;">&#x21BB; Re&icirc;mprosp&#x103;teaz&#x103;</button>
       </div>
       <div id="gsc-content"><div style="color:var(--muted)">Se &icirc;ncarc&#x103;...</div></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-cookies">
+    <div class="main">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+        <h3 style="font-family:'Share Tech Mono',monospace;font-size:.95rem;color:var(--soft);">// cookie-uri &mdash; eviden&#x21B;a acordurilor date pe site</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn-save" onclick="loadConsents(true)" style="padding:8px 16px;font-size:.85rem;">&#x21BB; Re&icirc;mprosp&#x103;teaz&#x103;</button>
+          <button class="btn-save" onclick="consentCsv()" style="padding:8px 16px;font-size:.85rem;">&#x2B07; Descarc&#x103; tot (Excel/CSV)</button>
+        </div>
+      </div>
+      <div style="background:var(--bg2);border:1px solid var(--border-soft);border-radius:10px;padding:12px 16px;margin-bottom:14px;color:var(--soft);font-size:.84rem;line-height:1.6;max-width:900px;">
+        Fiecare alegere din bannerul de cookie-uri (Accept / Refuz, inclusiv schimbarea ulterioar&#x103;) se p&#x103;streaz&#x103; aici 3 ani, cu data &#x219;i ora, ca dovad&#x103; a acordului (Legea 506/2004, modificat&#x103; prin Legea 219/2026).
+        Nu se salveaz&#x103; nume, e-mail sau IP: fiecare browser are un <b>ID acord</b> aleator, pe care vizitatorul &icirc;l vede &icirc;n &bdquo;Set&#x103;ri cookie-uri&rdquo;. Dac&#x103; cineva cere dovada, caut&#x103; dup&#x103; acest ID.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <input id="consent-q" type="search" placeholder="Caut&#x103; dup&#x103; ID acord&hellip;" onkeydown="if(event.key==='Enter')loadConsents(true)" style="flex:1;min-width:220px;max-width:360px;padding:9px 12px;border-radius:8px;border:1px solid var(--border-soft);background:var(--bg2);color:var(--text);font-family:inherit;">
+        <button class="btn-save" onclick="loadConsents(true)" style="padding:8px 14px;font-size:.82rem;">Caut&#x103;</button>
+        <span id="consent-stats" style="color:var(--muted);font-size:.84rem;"></span>
+      </div>
+      <div id="consent-list"><div style="color:var(--muted)">Se &icirc;ncarc&#x103;...</div></div>
+      <div style="margin-top:12px;"><button class="btn-save" id="consent-more" onclick="loadConsents(false)" style="display:none;padding:8px 16px;font-size:.85rem;">&Icirc;ncarc&#x103; mai multe</button></div>
     </div>
   </div>
 
@@ -4832,6 +4856,7 @@
     if (tab === 'mesaje') loadMessages();
     if (tab === 'settings') pushRefreshUI();
     if (tab === 'gsc') loadGsc();
+    if (tab === 'cookies') loadConsents(true);
     if (tab === 'promotions') { loadPromotions(); loadGiveawaySettings(); loadPromoVisibility(); }
   }
 
@@ -9985,6 +10010,52 @@
   // -- SEARCH CONSOLE --
   function gscNum(n) { return (n || 0).toLocaleString('ro-RO'); }
   function gscPct(n) { return ((n || 0) * 100).toFixed(1) + '%'; }
+  // ── COOKIE-URI: evidența acordurilor ─────────────────────────────
+  let consentCursor = null, consentItems = [];
+  async function loadConsents(reset) {
+    const box = document.getElementById('consent-list');
+    if (!box) return;
+    if (reset) { consentCursor = null; consentItems = []; box.innerHTML = '<div style="color:var(--muted)">Se &icirc;ncarc&#x103;...</div>'; }
+    const q = (document.getElementById('consent-q').value || '').trim();
+    let u = '/api/consents?token=' + encodeURIComponent(adminToken);
+    if (q) u += '&q=' + encodeURIComponent(q);
+    if (!reset && consentCursor) u += '&cursor=' + encodeURIComponent(consentCursor);
+    try {
+      const r = await fetch(u, { cache: 'no-store' });
+      const d = await r.json();
+      if (!r.ok) throw new Error(d.error || r.status);
+      consentItems = consentItems.concat(d.items || []);
+      consentCursor = d.cursor || null;
+    } catch (e) { box.innerHTML = '<div style="color:#e57373">Nu s-a putut &icirc;nc&#x103;rca evid&#x65;n&#x21B;a: ' + esc(e.message || e) + '</div>'; return; }
+    document.getElementById('consent-more').style.display = consentCursor ? '' : 'none';
+    const acc = consentItems.filter(x => x.c === 'granted').length, ref = consentItems.length - acc;
+    document.getElementById('consent-stats').textContent = consentItems.length
+      ? consentItems.length + ' alegeri afi\u0219ate \u00b7 ' + acc + ' Accept \u00b7 ' + ref + ' Refuz' + (consentCursor ? ' (mai sunt)' : '') : '';
+    if (!consentItems.length) { box.innerHTML = '<div style="color:var(--muted)">' + (q ? 'Niciun acord cu acest ID.' : '&Icirc;nc&#x103; nu e nicio alegere &icirc;nregistrat&#x103;. Apar aici de &icirc;ndat&#x103; ce vizitatorii apas&#x103; Accept sau Refuz.') + '</div>'; return; }
+    const lbl = c => c === 'granted' ? '<span style="color:#4caf50;font-weight:600;">Accept</span>' : c === 'denied' ? '<span style="color:#e57373;font-weight:600;">Refuz</span>' : '<span style="color:var(--muted)">&mdash;</span>';
+    const fmt = t => { try { return new Date(t).toLocaleString('ro-RO', { timeZone: 'Europe/Bucharest', dateStyle: 'short', timeStyle: 'medium' }); } catch (e) { return t; } };
+    const th = 'style="text-align:left;padding:6px 10px;white-space:nowrap;"', td = 'style="padding:8px 10px;color:var(--soft);font-size:.84rem;"';
+    box.innerHTML = '<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.85rem;"><thead><tr style="color:var(--muted);font-size:.72rem;text-transform:uppercase;">'
+      + '<th ' + th + '>Data &#x219;i ora</th><th ' + th + '>Alegere</th><th ' + th + '>&Icirc;nainte</th><th ' + th + '>ID acord</th><th ' + th + '>Pagina</th><th ' + th + '>Dispozitiv</th><th ' + th + '>&#x21A;ara</th><th ' + th + '>Text</th></tr></thead><tbody>'
+      + consentItems.map(x => '<tr style="border-bottom:1px solid var(--border-soft);">'
+        + '<td ' + td + ' title="' + esc(x.t) + '">' + esc(fmt(x.t)) + '</td><td ' + td + '>' + lbl(x.c) + '</td><td ' + td + '>' + lbl(x.p) + '</td>'
+        + '<td ' + td + '><code style="font-size:.78rem;cursor:pointer;" title="Caut&#x103; toate alegerile acestui vizitator" onclick="document.getElementById(\'consent-q\').value=\'' + esc(x.id) + '\';loadConsents(true)">' + esc(x.id) + '</code></td>'
+        + '<td ' + td + '>' + esc(x.pg || '') + ' <span style="color:var(--muted)">' + esc((x.l || '').toUpperCase()) + '</span></td><td ' + td + '>' + esc(x.d || '') + '</td><td ' + td + '>' + esc(x.cc || '') + '</td><td ' + td + '>' + esc(x.v || '') + '</td></tr>').join('')
+      + '</tbody></table></div>';
+  }
+  async function consentCsv() {
+    try {
+      const r = await fetch('/api/consents?format=csv&token=' + encodeURIComponent(adminToken), { cache: 'no-store' });
+      if (!r.ok) throw new Error(r.status);
+      const blob = await r.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'evidenta-cookie-uri-' + new Date().toISOString().slice(0, 10) + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    } catch (e) { alert('Descărcarea nu a mers: ' + (e.message || e)); }
+  }
+
   async function loadGsc() {
     const box = document.getElementById('gsc-content');
     if (!box) return;

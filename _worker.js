@@ -152,7 +152,7 @@ fbq('init','893560673744618');fbq('track','PageView');
     var b=document.createElement('script');b.src='https://connect.facebook.net/en_US/fbevents.js';b.async=true;document.head.appendChild(b);
   }
   function checkConsent(){
-    var c=localStorage.getItem('cdCookieConsent');
+    var c=localStorage.getItem('cd_consent_logged')?localStorage.getItem('cdCookieConsent'):null; /* acord doar dacă e în evidență */
     if(c==='granted'){L();} else if(c==='denied'){return;}
     /* nedecis: nu se incarca tracking pana la accept din banner */
   }
@@ -1067,6 +1067,13 @@ async function loadEnData(env, request, name) {
   } catch { return null; }
 }
 
+// Tipul de dispozitiv și browserul, pe scurt (pentru evidența acordurilor de cookie-uri)
+function consentDevice(ua) {
+  const dev = /iPad|Tablet/i.test(ua) ? 'tabletă' : /Mobi|Android|iPhone/i.test(ua) ? 'mobil' : 'calculator';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'altul';
+  return dev + ' · ' + br;
+}
 // ── Programări: verificarea orei alese (ora României) ──
 async function bookingTakenTimes(env, date) {
   const raw = await env.PROGRAMARI.get('__index__');
@@ -1231,7 +1238,7 @@ fbq('init','893560673744618');fbq('track','PageView');
 (function(){var d=false;function L(){if(d)return;d=true;
 var a=document.createElement('script');a.src='https://www.googletagmanager.com/gtag/js?id=G-K3VR7JC1QW';a.async=true;document.head.appendChild(a);
 var b=document.createElement('script');b.src='https://connect.facebook.net/en_US/fbevents.js';b.async=true;document.head.appendChild(b);}
-try{if(localStorage.getItem('cdCookieConsent')==='granted'||localStorage.getItem('cd_cookie_consent')==='granted')L();}catch(e){}
+try{if(localStorage.getItem('cd_consent_logged')&&(localStorage.getItem('cdCookieConsent')==='granted'||localStorage.getItem('cd_cookie_consent')==='granted'))L();}catch(e){}
 window.addEventListener('cookie-consent-granted',L);})();
 <\/script>
 <script src="/analytics.js" defer><\/script>
@@ -2789,6 +2796,55 @@ export default {
         await sendBookingNotification(booking, env);
         return json({ success: true, id });
       } catch { return json({ error: 'A apărut o eroare. Încearcă din nou.' }, 500); }
+    }
+
+    // ── EVIDENȚA ACORDURILOR PENTRU COOKIE-URI ──
+    // Legea 506/2004 (modificată prin Legea 219/2026): acordul și momentul lui trebuie să poată fi dovedite.
+    // Se păstrează doar un ID aleator al browserului (fără nume, e-mail sau IP), alegerea, data și pagina.
+    if (path === '/api/consent' && request.method === 'POST') {
+      const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+      if (!(await checkRateLimit(env, 'consent_' + ip, 30, 3600))) return json({ error: 'Prea multe cereri.' }, 429, request);
+      let b = {};
+      try { b = await request.json(); } catch {}
+      const id = String(b.id || '').toLowerCase();
+      const choice = b.choice === 'granted' || b.choice === 'denied' ? b.choice : '';
+      if (!/^[a-f0-9]{16,32}$/.test(id) || !choice) return json({ error: 'Date invalide.' }, 400, request);
+      const now = Date.now();
+      const rec = {
+        id, c: choice, p: b.prev === 'granted' || b.prev === 'denied' ? b.prev : '',
+        t: new Date(now).toISOString(), pg: String(b.page || '').replace(/[?#].*$/, '').slice(0, 100),
+        l: b.lang === 'en' ? 'en' : 'ro', v: String(b.v || '').slice(0, 20),
+        d: consentDevice(request.headers.get('User-Agent') || ''),
+        cc: String((request.cf && request.cf.country) || request.headers.get('CF-IPCountry') || '').slice(0, 2)
+      };
+      // cheia descrescătoare în timp → lista din admin vine cu cele mai noi primele; păstrare 3 ani
+      const key = 'consent:' + String(9999999999999 - now).padStart(13, '0') + ':' + id.slice(0, 8);
+      await env.PROGRAMARI.put(key, '1', { metadata: rec, expirationTtl: 3 * 365 * 86400 });
+      return json({ ok: true, at: rec.t }, 200, request);
+    }
+    if (path === '/api/consents' && request.method === 'GET') {
+      if (!isAdmin(url, env)) return json({ error: 'Acces neautorizat' }, 401);
+      const q = (url.searchParams.get('q') || '').toLowerCase().trim();
+      const csv = url.searchParams.get('format') === 'csv';
+      const items = [];
+      let cursor = url.searchParams.get('cursor') || undefined, complete = false, pages = 0;
+      const want = csv ? 100000 : 200;
+      while (items.length < want && pages < (csv ? 100 : (q ? 30 : 1))) {
+        const r = await env.PROGRAMARI.list({ prefix: 'consent:', cursor, limit: 1000 });
+        pages++;
+        for (const k of r.keys) { const m = k.metadata; if (m && (!q || m.id.startsWith(q))) items.push(m); }
+        if (r.list_complete) { complete = true; cursor = undefined; break; }
+        cursor = r.cursor;
+      }
+      if (csv) {
+        const cell = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+        const rows = [['Data (UTC)', 'Alegere', 'Alegerea anterioară', 'ID acord', 'Pagina', 'Limba', 'Dispozitiv', 'Țara', 'Versiune text']]
+          .concat(items.map(m => [m.t, m.c === 'granted' ? 'Accept' : 'Refuz', m.p ? (m.p === 'granted' ? 'Accept' : 'Refuz') : '', m.id, m.pg, m.l, m.d, m.cc, m.v]));
+        return new Response('\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n'), { headers: {
+          'Content-Type': 'text/csv; charset=utf-8', 'Cache-Control': 'no-store',
+          'Content-Disposition': 'attachment; filename="evidenta-cookie-uri-' + new Date().toISOString().slice(0, 10) + '.csv"' } });
+      }
+      return json({ items, cursor: complete ? null : cursor || null });
     }
 
     // orele deja rezervate într-o zi (fără nume sau alte date), ca formularul să nu le mai ofere
