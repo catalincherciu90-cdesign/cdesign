@@ -10791,11 +10791,35 @@
     return '/contract-preview/' + encodeURIComponent(id) + '?token=' + encodeURIComponent(adminToken) + (word ? '&format=doc' : '');
   }
 
+  // Sumele scrise în „detalierea serviciilor” trebuie să se potrivească cu valoarea totală.
+  // O singură sumă → se actualizează automat (cu acordul tău); mai multe → doar avertizare.
+  function cntCheckAmounts(p) {
+    if (p.pretMod !== 'fix' || !p.serviciiText) return true;
+    const re = /(\d{1,3}(?:[.\s ]\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(EUR|RON|€|lei)(?!\p{L})/giu;
+    const found = [...p.serviciiText.matchAll(re)];
+    if (!found.length) return true;
+    const num = (s) => parseFloat(String(s).replace(/[.\s ](?=\d{3}\b)/g, '').replace(',', '.'));
+    const total = parseFloat(String(p.total).replace(',', '.')) || 0;
+    const sum = found.reduce((a, m) => a + (num(m[1]) || 0), 0);
+    if (Math.abs(sum - total) < 0.01) return true;
+    const f = (v) => v.toLocaleString('ro-RO', { maximumFractionDigits: 2 });
+    if (found.length === 1) {
+      if (confirm(`În „detalierea serviciilor” scrie ${found[0][0]}, dar valoarea totală e ${f(total)} ${p.moneda}.\n\nActualizez și detalierea la ${f(total)} ${p.moneda}?`)) {
+        const m = found[0];
+        p.serviciiText = p.serviciiText.slice(0, m.index) + f(total) + ' ' + p.moneda + p.serviciiText.slice(m.index + m[0].length);
+        cntSet('cnt-servicii-text', p.serviciiText);
+      }
+      return true;
+    }
+    return confirm(`Sumele din „detalierea serviciilor” (în total ${f(sum)}) nu se potrivesc cu valoarea totală (${f(total)} ${p.moneda}).\n\nCorectează rândurile din detaliere sau apasă OK ca să generezi oricum.`);
+  }
+
   async function genereazaContract() {
     const p = cntCollect();
     if (!p.client.name) { alert('Completează numele beneficiarului.'); return; }
     if (!p.obiect.site && !p.obiect.mentenanta && !p.obiect.echipamente && !p.obiect.alte) { alert('Alege cel puțin un serviciu la obiectul contractului.'); return; }
     if (p.pretMod === 'fix' && !(parseFloat(p.total) > 0)) { alert('Completează valoarea totală (sau alege „Tarif stabilit la fiecare solicitare”).'); return; }
+    if (!cntCheckAmounts(p)) return;
     // fereastra se deschide imediat (altfel browserul o poate bloca)
     const win = window.open('', '_blank');
     const btn = cntEl('cnt-gen-btn');
