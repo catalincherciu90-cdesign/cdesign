@@ -10,11 +10,11 @@
   var PRIVACY_URL = EN ? '/en/privacy-policy' : '/politica-confidentialitate';
   var T = EN ? {
     aria: 'Cookie consent', title: 'We respect your privacy 🍪',
-    body: 'We use cookies to understand how the site is used and to improve it. You can accept or reject analytics cookies. See our <a href="' + PRIVACY_URL + '">Privacy policy</a>.',
+    body: 'We use cookies (Google Analytics and Meta Pixel) to understand how the site is used and to improve it. You can accept or reject them. See our <a href="' + PRIVACY_URL + '">Privacy policy</a>.',
     reject: 'Reject', accept: 'Accept', settings: 'Cookie settings'
   } : {
     aria: 'Consimțământ pentru cookie-uri', title: 'Îți respectăm confidențialitatea 🍪',
-    body: 'Folosim cookie-uri ca să înțelegem cum este folosit site-ul și să îl putem îmbunătăți. Poți accepta sau refuza cookie-urile de analiză. Vezi <a href="' + PRIVACY_URL + '">Politica de confidențialitate</a>.',
+    body: 'Folosim cookie-uri (Google Analytics și Meta Pixel) ca să înțelegem cum este folosit site-ul și să îl putem îmbunătăți. Le poți accepta sau refuza. Vezi <a href="' + PRIVACY_URL + '">Politica de confidențialitate</a>.',
     reject: 'Refuz', accept: 'Accept', settings: 'Setări cookie-uri'
   };
 
@@ -23,10 +23,24 @@
   var gtag = window.gtag || function () { window.dataLayer.push(arguments); };
   window.gtag = gtag;
 
-  function readChoice() { try { return localStorage.getItem(STORE_KEY); } catch (e) { return null; } }
-  function saveChoice(v) { try { localStorage.setItem(STORE_KEY, v); } catch (e) {} }
+  // Un singur sistem de cookie-uri pe tot site-ul. Alegerea făcută în bannerul vechi
+  // (cookie-consent.js, cheia cdCookieConsent) e preluată, ca vizitatorul să nu fie întrebat din nou.
+  var OLD_KEY = 'cdCookieConsent';
+  function readChoice() {
+    try {
+      var v = localStorage.getItem(STORE_KEY);
+      if (v === 'granted' || v === 'denied') return v;
+      var o = localStorage.getItem(OLD_KEY);
+      if (o === 'granted' || o === 'denied') { localStorage.setItem(STORE_KEY, o); return o; }
+      return v;
+    } catch (e) { return null; }
+  }
+  function saveChoice(v) { try { localStorage.setItem(STORE_KEY, v); localStorage.setItem(OLD_KEY, v); } catch (e) {} }
+  var signalled = false;
   function apply(granted) {
     gtag('consent', 'update', { analytics_storage: granted ? 'granted' : 'denied' });
+    // paginile care încarcă Google Analytics + Meta Pixel abia după acord ascultă acest eveniment
+    if (granted && !signalled) { signalled = true; try { window.dispatchEvent(new CustomEvent('cookie-consent-granted')); } catch (e) {} }
   }
 
   // ---- Consent banner (re-openable via window.cdCookieSettings) ----
@@ -58,6 +72,7 @@
 
   function showBanner() {
     if (document.querySelector('.cd-cc')) return; // already open
+    var old = document.getElementById('cookie-consent-banner'); if (old) old.remove();   // bannerul vechi, dacă a rămas în cache
     addStyles();
     var box = document.createElement('div');
     box.className = 'cd-cc';
@@ -110,8 +125,9 @@
 
   // Honour any prior choice; then wire up footer link and (if needed) show banner.
   var existing = readChoice();
-  if (existing === 'granted') apply(true);
-  else if (existing === 'denied') apply(false);
+  if (existing === 'denied') apply(false);
+  // acordul dat: evenimentul pornește după ce pagina și-a înregistrat încărcătorul de scripturi
+  else if (existing === 'granted') { gtag('consent', 'update', { analytics_storage: 'granted' }); onReady(function () { apply(true); }); }
 
   onReady(function () {
     injectFooterLink();
