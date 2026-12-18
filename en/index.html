@@ -394,7 +394,7 @@
 
   <!-- HERO -->
   <section class="hero" id="hero">
-    <video class="hero-bg" id="heroBgVideo" muted loop playsinline preload="auto" aria-hidden="true"></video>
+    <video class="hero-bg" id="heroBgVideo" muted loop playsinline preload="none" poster="/video/hero-poster.webp" aria-hidden="true"></video>
     <div class="hero-scrim"></div>
 
     <div class="hero-content">
@@ -780,13 +780,32 @@
         var p = v.play(); if(p && p.catch) p.catch(function(){});
       }
     }
-    // Default hero background video (can be overridden in the admin → Media → Hero background video)
-    setHeroVideo('/media/media_1783515755958.mp4');
+    // Hero background video (can be overridden in the admin → Media → Hero background video).
+    // The poster shows straight away; the light video (smaller on phones) starts once the page
+    // has loaded. No video with "data saver" or "reduce motion".
+    var HERO_VIDEO_DEFAULT = '/media/media_1783515755958.mp4';
+    var heroVideoUrl = null;
+    function heroVideoAllowed(){
+      try {
+        if (navigator.connection && navigator.connection.saveData) return false;
+        if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+      } catch(e) {}
+      return true;
+    }
+    function queueHeroVideo(url){
+      if(!url || !heroVideoAllowed()) return;
+      if(url === HERO_VIDEO_DEFAULT) url = (window.innerWidth < 768) ? '/video/hero-c-design-mobil.mp4' : '/video/hero-c-design.mp4';
+      heroVideoUrl = url;
+      if(document.readyState === 'complete') setHeroVideo(url);
+    }
+    window.addEventListener('load', function(){ if(heroVideoUrl) setTimeout(function(){ setHeroVideo(heroVideoUrl); }, 300); });
+    (function(){ var h = document.getElementById('hero'); if(h) h.classList.add('has-video'); })();
+    queueHeroVideo(HERO_VIDEO_DEFAULT);
     fetch('/api/site-settings')
       .then(function(r){ return r.ok ? r.json() : null; })
       .then(function(d){
         d = d || {};
-        if(d.bgVideo){ setHeroVideo(d.bgVideo); }
+        if(d.bgVideo){ queueHeroVideo(d.bgVideo); }
         setupAboutCarousel(d.aboutBanners);
       })
       .catch(function(){ setupAboutCarousel(null); });
