@@ -853,7 +853,7 @@ async function sendContactNotification(contact, env) {
       </td></tr>
       <tr><td style="padding:32px;">
         <p style="font-size:1rem;color:#080b0e;margin:0 0 20px;">Bună, <strong>${contact.name}</strong>,</p>
-        <p style="font-size:.95rem;color:#444;line-height:1.6;margin:0 0 28px;">Mulțumim că ne-ai contactat! Am primit mesajul tău și îți răspundem în cel mult <strong>2 ore</strong>, în timpul programului de lucru (luni–vineri, 09:00–18:00).</p>
+        <p style="font-size:.95rem;color:#444;line-height:1.6;margin:0 0 28px;">Mulțumim că ne-ai contactat! Am primit mesajul tău și îți răspundem în cel mult <strong>2 ore</strong>, în timpul programului de lucru (luni–vineri, 12:00–21:00).</p>
         <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;">
           <tr>
             <td style="padding:0 8px 0 0;">
@@ -1100,7 +1100,7 @@ async function bookingSlotCheck(env, date, time, en) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return M.bad;
   const now = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Bucharest', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).replace(',', '');
   if (date + ' ' + time <= now) return M.past;
-  let cfg = { workingDays: [1, 2, 3, 4, 5], startTime: '09:00', endTime: '18:00', blockedDates: [] };
+  let cfg = { workingDays: [1, 2, 3, 4, 5], startTime:'12:00', endTime:'21:00', blockedDates: [] };
   try { const raw = await env.PROGRAMARI.get('__settings__'); if (raw) cfg = Object.assign(cfg, JSON.parse(raw)); } catch {}
   const dow = new Date(date + 'T12:00:00Z').getUTCDay();
   if (!(cfg.workingDays || []).includes(dow) || (cfg.blockedDates || []).includes(date)) return M.day;
@@ -3256,7 +3256,7 @@ Cerințe titluri:
 
     // ── SETTINGS ─────────────────────────────────────────────
 
-    const DEFAULT_SETTINGS = { workingDays:[1,2,3,4,5], startTime:'09:00', endTime:'18:00', slotInterval:60, blockedDates:[] };
+    const DEFAULT_SETTINGS = { workingDays:[1,2,3,4,5], startTime:'12:00', endTime:'21:00', slotInterval:60, blockedDates:[] };
 
     if (path === '/api/test-email' && request.method === 'POST') {
       if (!isAdmin(url, env)) return json({ error: 'Acces neautorizat' }, 401, request);
