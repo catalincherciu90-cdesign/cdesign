@@ -6,6 +6,8 @@ compatibility_flags = ["nodejs_compat"]
 [assets]
 directory = "."
 binding = "ASSETS"
+# aceste adrese trec întâi prin Worker (paginile se văd doar dacă sunt publicate din admin)
+run_worker_first = ["/referral*", "/giveaway*", "/en/referral*", "/en/giveaway*"]
 
 [[kv_namespaces]]
 binding = "PROGRAMARI"

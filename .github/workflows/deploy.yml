@@ -19,5 +19,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          # run_worker_first cu listă de adrese cere Wrangler 4.20+
+          wranglerVersion: "4.42.0"
 
 # deploy trigger: secrete Cloudflare configurate
